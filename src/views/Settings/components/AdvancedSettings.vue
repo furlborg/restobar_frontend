@@ -1196,6 +1196,14 @@
 
                                         <div class="switch-row-item">
                                             <div class="switch-row-text">
+                                                <span class="switch-row-title">Imprimir comanda de pedidos del kiosko</span>
+                                                <span class="switch-row-desc">Si la cocina usa el KDS, puedes apagarla. Los pedidos de caja y mesas se siguen imprimiendo.</span>
+                                            </div>
+                                            <n-switch :disabled="!editMode" v-model:value="businessSettings.kds.print_kiosk_order_ticket" />
+                                        </div>
+
+                                        <div class="switch-row-item">
+                                            <div class="switch-row-text">
                                                 <span class="switch-row-title">Probar timbre de campana</span>
                                                 <span class="switch-row-desc">Haz clic para comprobar el volumen y salida de audio en este terminal.</span>
                                             </div>
@@ -1487,6 +1495,7 @@ export default defineComponent({
                 sound_new_order: true,
                 sound_delayed_order: true,
                 refresh_interval: 4,
+                print_kiosk_order_ticket: true,
             };
             for (const key in defaultKds) {
                 if (settings.kds[key] === undefined) {
@@ -1795,6 +1804,7 @@ export default defineComponent({
             { key: "correos", title: "Correos para Cierre de Caja", tab: "reportes", tabName: "Reportes Automáticos", icon: "md-insertchart-outlined", keywords: "correo email reporte auto envio caja" },
             { key: "modulos_sidebar", title: "Encender / Apagar Módulos", tab: "modulos", tabName: "Módulos Activos", icon: "md-viewcarousel-twotone", keywords: "modulo sidebar menu kds combos kardex" },
             { key: "kds_cocina", title: "Pantalla KDS de Cocina", tab: "kds", tabName: "Cocina / KDS", icon: "md-kitchen-twotone", keywords: "kds cocina sonido timbre campana pantalla" },
+            { key: "print_kiosk_order_ticket", title: "Imprimir comanda del kiosko", tab: "kds", tabName: "Cocina / KDS", icon: "md-kitchen-twotone", keywords: "kiosko autoservicio comanda imprimir kds" },
             { key: "whatsapp", title: "Vinculación con WhatsApp", tab: "whatsapp", tabName: "WhatsApp", icon: "bi-whatsapp", keywords: "whatsapp qr zendy emiteca celular" },
             { key: "review_qr", title: "QR de calificación", tab: "integraciones", tabName: "Integraciones", icon: "md-qrcode", keywords: "qr calificacion reseña enlace review opinion encuesta" },
             { key: "api_token", title: "Token API Clientes", tab: "integraciones", tabName: "Integraciones", icon: "gi-settings-knobs", keywords: "api token bearer reniec sunat consulta" }

@@ -90,6 +90,18 @@
       border: 1px solid #166534;
     }
 
+    .badge-dine-in {
+      background-color: #15803d;
+      color: #ffffff;
+      border: 1px solid #22c55e;
+    }
+
+    .badge-kiosk-takeaway {
+      background-color: #c2410c;
+      color: #ffffff;
+      border: 1px solid #fb923c;
+    }
+
     .btn-start {
       background-color: #1e3a8a;
       color: #93c5fd;
@@ -203,6 +215,19 @@
       background-color: #dcfce7;
       color: #15803d;
       border: 1px solid #bbf7d0;
+    }
+
+    /* Blanco sobre estos tonos pasa 4.5:1 (letra de 12 px) */
+    .badge-dine-in {
+      background-color: #15803d;
+      color: #ffffff;
+      border: 1px solid #166534;
+    }
+
+    .badge-kiosk-takeaway {
+      background-color: #c2410c;
+      color: #ffffff;
+      border: 1px solid #9a3412;
     }
 
     .btn-start {
@@ -738,6 +763,14 @@
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
+}
+
+/* Segunda insignia del kiosko: más grande y visible ("Comer aquí" / "Para llevar") */
+.kiosk-dine-badge {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 6px;
 }
 
 .alert-status-badge {
