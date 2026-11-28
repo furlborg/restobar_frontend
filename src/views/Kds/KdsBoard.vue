@@ -149,6 +149,13 @@
                   <span class="order-origin-badge" :class="getOrderTypeClass(order.order_type)">
                     {{ getOrderBadgeText(order) }}
                   </span>
+                  <span
+                    v-if="isKioskOrder(order)"
+                    class="order-origin-badge kiosk-dine-badge"
+                    :class="order.dine_in === true ? 'badge-dine-in' : 'badge-kiosk-takeaway'"
+                  >
+                    {{ order.dine_in === true ? 'Comer aquí' : 'Para llevar' }}
+                  </span>
                   <span v-if="order.is_app" class="order-origin-badge badge-app">App</span>
                   <span v-if="order.elapsedMinutes >= criticalThreshold" class="alert-status-badge critical" title="Demorado">
                     <span class="pulse-dot"></span>
@@ -561,6 +568,10 @@ const activeGroupedOrders = computed(() => {
         ask_for: prep.ask_for,
         user: prep.user,
         is_app: prep.is_app === true,
+        // Sin `=== true`: si el backend aún no tiene el campo queda undefined y
+        // isKioskOrder usa la regla anterior (P sin mesa).
+        from_kiosk: prep.from_kiosk,
+        dine_in: prep.dine_in === true,
         created_at_ms: createdAtMs,
         status: prep.status,
         items: [],
@@ -623,6 +634,11 @@ const isWebOrder = (o) => {
 const isAppOrder = (o) => o.is_app === true;
 
 const isKioskOrder = (o) => {
+  // El backend ya distingue los pedidos del autoservicio/kiosko con from_kiosk.
+  if (o.from_kiosk !== undefined) {
+    return o.from_kiosk === true;
+  }
+  // Datos viejos sin el campo: mantener la regla anterior (P sin mesa).
   return o.order_type === 'P' && (o.table === null || o.table === undefined || o.table === '');
 };
 
@@ -743,8 +759,11 @@ const getOrderBadgeText = (order) => {
   if (order.table) {
     return `Mesa ${order.table}`;
   }
+  if (isKioskOrder(order)) {
+    return 'Kiosko';
+  }
   if (order.order_type === 'P') {
-    return 'Autoservicio';
+    return 'Para llevar';
   }
   if (order.order_type === 'D') {
     return 'Delivery';

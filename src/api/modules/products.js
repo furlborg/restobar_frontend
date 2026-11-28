@@ -190,6 +190,20 @@ export async function disableProductCategory(id) {
   return await http.delete(`product-categories/${id}/`);
 }
 
+/**
+ * Elige si una categoría se muestra en el kiosko de autoservicio.
+ * El backend actualiza con PUT completo, por eso se envían todos los campos.
+ * @param {{id:number, description:string, is_disabled:boolean}} category
+ * @param {boolean} showInKiosk
+ */
+export async function setCategoryShowInKiosk(category, showInKiosk) {
+  return await http.put(`product-categories/${category.id}/`, {
+    description: category.description,
+    is_disabled: category.is_disabled,
+    show_in_kiosk: showInKiosk,
+  });
+}
+
 export async function getInventoryConcepts() {
   return await http.get("inventoryconcept/");
 }
@@ -544,6 +558,9 @@ export async function deleteCombo(id) {
  * @returns {Promise}
  */
 export async function searchProducts(params = {}) {
+  if (typeof params === "string") {
+    return await http.get("products/simplesearch/" + encodeURIComponent(params));
+  }
   return await http.get("products/", { params });
 }
 
@@ -555,3 +572,73 @@ export async function searchProducts(params = {}) {
 export async function getProductById(id) {
   return await retrieveProduct(id);
 }
+
+// -----------------------------
+// KIOSK PROMOTIONS (AUTOSERVICIO)
+// -----------------------------
+
+/**
+ * Obtener todas las promociones de autoservicio (para admin)
+ * @param {Object} params
+ * @returns {Promise}
+ */
+export async function getKioskPromotions(params = {}) {
+  return await http.get("kiosk-promotions/", { params });
+}
+
+/**
+ * Obtener promociones activas para el quiosco
+ * @param {Object} params - { placement: 'welcome' | 'catalog' }
+ * @returns {Promise}
+ */
+export async function getActiveKioskPromotions(params = {}) {
+  return await http.get("kiosk-promotions/active/", { params });
+}
+
+/**
+ * Crear promoción de autoservicio
+ * @param {FormData|Object} data
+ * @returns {Promise}
+ */
+export async function createKioskPromotion(data) {
+  if (data instanceof FormData) {
+    return await http.post("kiosk-promotions/", data, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  }
+  return await http.post("kiosk-promotions/", data);
+}
+
+/**
+ * Actualizar promoción de autoservicio
+ * @param {number} id
+ * @param {FormData|Object} data
+ * @returns {Promise}
+ */
+export async function updateKioskPromotion(id, data) {
+  if (data instanceof FormData) {
+    return await http.patch(`kiosk-promotions/${id}/`, data, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  }
+  return await http.patch(`kiosk-promotions/${id}/`, data);
+}
+
+/**
+ * Alternar estado activo de promoción
+ * @param {number} id
+ * @returns {Promise}
+ */
+export async function toggleKioskPromotionActive(id) {
+  return await http.post(`kiosk-promotions/${id}/toggle_active/`);
+}
+
+/**
+ * Eliminar promoción de autoservicio
+ * @param {number} id
+ * @returns {Promise}
+ */
+export async function deleteKioskPromotion(id) {
+  return await http.delete(`kiosk-promotions/${id}/`);
+}
+

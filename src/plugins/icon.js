@@ -144,6 +144,12 @@ import {
   MdBadgeRound,
   MdSoupkitchenRound,
   MdNotificationsactiveRound,
+  MdGradientRound,
+  MdPaletteRound,
+  MdCampaignRound,
+  MdFormatpaintRound,
+  MdImageRound,
+  MdOpacityRound,
   MdAccesstimeRound,
   MdInfooutlineRound
 } from "oh-vue-icons/icons";
@@ -292,6 +298,12 @@ addIcons(
   MdBadgeRound,
   MdSoupkitchenRound,
   MdNotificationsactiveRound,
+  MdGradientRound,
+  MdPaletteRound,
+  MdCampaignRound,
+  MdFormatpaintRound,
+  MdImageRound,
+  MdOpacityRound,
   MdAccesstimeRound,
   MdInfooutlineRound
 );
