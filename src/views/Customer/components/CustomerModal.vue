@@ -258,6 +258,17 @@ const resetValidation = () => {
   if (customerRef.value) customerRef.value.restoreValidation();
 };
 
+// Convierte "YYYY-MM-DD" o "DD/MM/YYYY" a "dd/MM/yyyy"; si no hay fecha válida devuelve null
+const parseBirthdate = (value) => {
+  if (!value || typeof value !== "string") return null;
+  let date = null;
+  const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const pe = value.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (iso) date = new Date(+iso[1], +iso[2] - 1, +iso[3]);
+  else if (pe) date = new Date(+pe[3], +pe[2] - 1, +pe[1]);
+  return date && !isNaN(date) ? format(date, "dd/MM/yyyy") : null;
+};
+
 const performSearchByDoc = async () => {
   if (customer.value.doc_num) {
     if (
@@ -273,9 +284,13 @@ const performSearchByDoc = async () => {
           if (response.status === 200) {
             message.success("Éxito");
             if (customer.value.doc_num.length === 8) {
-              customer.value.names = response.data.nombre_completo;
-              const fecha_nacimiento = response.data.fecha_nacimiento.replace(/-/g, "/");
-              customer.value.birthdate = format(new Date(fecha_nacimiento), "dd/MM/yyyy");
+              const d = response.data || {};
+              // La API no siempre trae todos los campos: armar el nombre con lo que haya
+              customer.value.names =
+                d.nombre_completo ||
+                [d.nombres, d.apellido_paterno, d.apellido_materno].filter(Boolean).join(" ") ||
+                customer.value.names;
+              customer.value.birthdate = parseBirthdate(d.fecha_nacimiento);
               if (response.data.sexo === "FEMENINO") {
                 customer.value.gender = "F";
               } else if (response.data.sexo === "MASCULINO") {
@@ -303,11 +318,20 @@ const performSearchByDoc = async () => {
           }
         })
         .catch((error) => {
+          // Mostrar el motivo real que devuelve el backend (token rechazado, sin conexión, etc.)
+          const data = error.response?.data;
+          const detail = typeof data === "string" ? data : data?.detail;
           if (error.response && error.response.status === 404) {
-            message.error("Documento no encontrado");
+            message.error(detail || "Documento no encontrado");
           } else {
             console.error(error);
-            message.error("Algo salió mal...");
+            const status = error.response?.status;
+            const fallback = status
+              ? `Error ${status} al consultar el documento`
+              : error.request && !error.response
+                ? `Sin respuesta del servidor: ${error.message}`
+                : `Error al procesar los datos del documento: ${error.message}`;
+            message.error(detail || fallback, { duration: 8000, closable: true });
           }
         })
         .finally(() => {
