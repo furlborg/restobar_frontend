@@ -579,6 +579,12 @@ import { directive as VueInputAutowidth } from "vue-input-autowidth";
 import { lighten } from "@/utils";
 import { useBusinessStore } from "@/store/modules/business";
 import VoucherPrint from "@/hooks/PrintsTemplates/Voucher/Voucher.js";
+import {
+  calculateTaxedFreeAmounts,
+  chargedLineTotal,
+  isFreeAffectation,
+  isTaxedFreeAffectation,
+} from "@/utils/freeOperations";
 import { useRouter } from "vue-router";
 
 export default defineComponent({
@@ -657,17 +663,27 @@ export default defineComponent({
       return total;
     });
 
+    // Igual que TablePayment: gratuitas 11-16 a valor base y 21 a precio; ninguna se cobra.
     const totalGRT = computed(() => {
       return sale.value.sale_details.reduce((acc, curVal) => {
-        return Number(curVal.product_affectation) === 21
-          ? (acc += parseFloat(curVal.price_sale) * curVal.quantity)
-          : acc;
+        if (!isFreeAffectation(curVal.product_affectation)) return acc;
+        const quantity = Number(curVal.quantity || 0);
+        if (isTaxedFreeAffectation(curVal.product_affectation)) {
+          const base = curVal.price_base != null
+            ? Number(curVal.price_base)
+            : calculateTaxedFreeAmounts(curVal.price_sale).priceBase;
+          return acc + base * quantity;
+        }
+        return acc + Number(curVal.price_sale || 0) * quantity;
       }, 0);
     });
 
+    // Solo IGV cobrado (gravados 10); el de retiros 11-16 es referencial.
     const totalIGV = computed(() => {
       return sale.value.sale_details.reduce((acc, curVal) => {
-        return (acc += curVal.igv_tax * curVal.quantity);
+        return Number(curVal.product_affectation) === 10
+          ? acc + Number(curVal.igv_tax || 0) * curVal.quantity
+          : acc;
       }, 0);
     });
 
@@ -701,11 +717,8 @@ export default defineComponent({
     const showObservations = ref(false);
 
     const subTotal = computed(() => {
-      let total = sale.value.sale_details.reduce((acc, curVal) => {
-        return Number(curVal.product_affectation) === 21
-          ? (acc += 0)
-          : (acc += parseFloat(curVal.price_sale || 0) * curVal.quantity);
-      }, 0);
+      // Las gratuitas (cortesía/consumo interno 11-16 y 21) no se cobran.
+      let total = sale.value.sale_details.reduce((acc, curVal) => acc + chargedLineTotal(curVal), 0);
       if (sale.value.product_sets) {
         total += sale.value.product_sets.reduce((acc, curVal) => acc + parseFloat(curVal.price || 0) * curVal.quantity, 0);
       }

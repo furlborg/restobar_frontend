@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  chargedLineTotal,
   freeOperationsModuleEnabled,
   AFFECTATION_DEFAULT_COURTESY,
   AFFECTATION_DEFAULT_INTERNAL_CONSUMPTION,
@@ -97,6 +98,16 @@ test("freeAffectationLabel: etiqueta legible para ticket y PDF (FLZ-GRA-08)", ()
   assert.equal(freeAffectationLabel(21), "Exonerado - Transferencia gratuita");
   assert.equal(freeAffectationLabel(10), "");
   assert.equal(freeAffectationLabel(null), "");
+});
+
+test("chargedLineTotal: las gratuitas (11-16 y 21) no se cobran; el resto, precio × cantidad", () => {
+  assert.equal(chargedLineTotal({ product_affectation: 10, price_sale: 10, quantity: 2 }), 20);
+  assert.equal(chargedLineTotal({ product_affectation: 20, price_sale: "12.50", quantity: "2" }), 25);
+  // Cortesía (15) y consumo interno (13) de un gravado: antes se cobraban.
+  assert.equal(chargedLineTotal({ product_affectation: 15, price_sale: 25, quantity: 1 }), 0);
+  assert.equal(chargedLineTotal({ product_affectation: 13, price_sale: 20, quantity: 3 }), 0);
+  assert.equal(chargedLineTotal({ product_affectation: 21, price_sale: 12, quantity: 1 }), 0);
+  assert.equal(chargedLineTotal({ product_affectation: 10, price_sale: null, quantity: 1 }), 0);
 });
 
 test("freeOperationsModuleEnabled: activo por defecto, apagado solo con false explícito", () => {

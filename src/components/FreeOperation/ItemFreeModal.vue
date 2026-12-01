@@ -81,6 +81,7 @@
 import { computed, ref, watch } from "vue";
 import { getFreeAffectationOptions } from "@/api/modules/products";
 import { useSettingsStore } from "@/store/modules/settings";
+import { useProductStore } from "@/store/modules/product";
 import {
   AFFECTATION_TAXED,
   AFFECTATION_EXONERATED,
@@ -103,6 +104,7 @@ const props = defineProps({
 const emit = defineEmits(["update:show", "apply"]);
 
 const settingsStore = useSettingsStore();
+const productStore = useProductStore();
 
 // Con el módulo apagado solo se cambia la afectación regular; si el ítem ya venía
 // como gratuito se deja ver la opción para poder devolverlo a venta regular.
@@ -139,7 +141,13 @@ const originalAfc = computed(() => {
   if (!isFreeAffectation(current)) {
     return current;
   }
-  // Si ya era gratuita, inferir de los impuestos o de la configuración del negocio
+  // Si ya era gratuita, la afectación del producto en el catálogo (product_igv no sirve:
+  // updateDetail siempre lo deja con la tasa, también en exonerados).
+  const fromCatalog = productStore.catalog?.find((p) => p.id === Number(props.detail.product))?.affectation;
+  if (fromCatalog) {
+    return Number(fromCatalog);
+  }
+  // Sin catálogo: inferir de los impuestos o de la configuración del negocio
   if (Number(props.detail.product_igv) > 0 || Number(props.detail.igv_tax) > 0) {
     return AFFECTATION_TAXED;
   }
@@ -214,6 +222,10 @@ watch(
       operationType.value = "FREE";
       selectedReason.value = props.detail.free_reason || FREE_REASON_INTERNAL_CONSUMPTION;
       selectedAffectation.value = currentAfc;
+      // Al volver a venta regular se propone la afectación original, no la del último ítem abierto.
+      regularAffectation.value = [AFFECTATION_TAXED, AFFECTATION_EXONERATED].includes(originalAfc.value)
+        ? originalAfc.value
+        : AFFECTATION_EXONERATED;
     } else {
       operationType.value = "REGULAR";
       regularAffectation.value = currentAfc;

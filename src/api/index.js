@@ -64,6 +64,10 @@ export function setupInterceptors(instance) {
       // Las pantallas que muestran su propio mensaje (p. ej. anulaciones) evitan
       // el toast genérico del interceptor y el duplicado de "code: ...".
       if (error.config?.skipGlobalError) {
+        // Sin toast genérico, pero la sesión vencida se cierra igual que en el resto de pantallas.
+        if (error.response?.status === 401 && error.response.data?.code === "token_not_valid") {
+          useUserStore().logout();
+        }
         return Promise.reject(error);
       }
 

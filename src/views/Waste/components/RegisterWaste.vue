@@ -2,16 +2,14 @@
     <!-- Registrar merma: una sola vía elegida desde WasteView (Vía A desde mesa/orden, Vía B directa). -->
     <div class="register-waste">
         <!-- Caja cerrada: registro bloqueado (mismo estado que el mockup HTML). -->
-        <div v-if="blocked" class="state blocked">
-            <b>Caja cerrada</b>Registro de mermas bloqueado. Abra caja para poder registrar mermas.
-        </div>
+        <n-result v-if="blocked" status="warning" size="small" title="Caja cerrada"
+            description="Registro de mermas bloqueado. Abra caja para poder registrar mermas." />
 
         <template v-else>
             <!-- Éxito (Vía B): el formulario queda limpio para registrar otra. -->
-            <div v-if="lastCode" class="success">
-                <b>Merma registrada</b>
-                <span class="code">{{ lastCode }}</span>
-            </div>
+            <n-alert v-if="lastCode" type="success" :bordered="false" title="Merma registrada">
+                Código <n-text code strong>{{ lastCode }}</n-text> · Puede registrar otra.
+            </n-alert>
 
             <!-- VÍA A -->
             <div v-if="via === 'A'" class="via-a">
@@ -25,9 +23,8 @@
                 <section class="step">
                     <h3 class="step__title">Plato o pedido</h3>
 
-                    <div v-if="!selectedOrder" class="empty short">
-                        Elija una mesa para ver sus platos
-                    </div>
+                    <n-empty v-if="!selectedOrder" size="small" class="empty-box"
+                        description="Elija una mesa para ver sus platos" />
 
                     <template v-else>
                         <div class="order-line">
@@ -35,9 +32,8 @@
                             Mozo {{ selectedOrder.user || '—' }} · Hora {{ hourOf(selectedOrder.created) }}
                         </div>
 
-                        <div v-if="!selectedOrderItems.length && !loadingItems" class="empty short">
-                            Esta orden no tiene ítems para mermar.
-                        </div>
+                        <n-empty v-if="!selectedOrderItems.length && !loadingItems" size="small" class="empty-box"
+                            description="Esta orden no tiene ítems para mermar." />
 
                         <div v-else class="items" role="radiogroup">
                             <button type="button" class="item-row item-row--whole" :class="{ on: target === WHOLE }"
@@ -105,10 +101,10 @@
                                 : 'El ítem sale de la cuenta.' }}
                             No se imprime comanda. Si el cliente quiere otro, agréguelo de nuevo en la mesa.
                         </p>
-                        <button type="button" class="btn primary submit-btn" :disabled="!canSubmitOrder"
+                        <n-button type="primary" block :disabled="!canSubmitOrder" :loading="orderSubmitting"
                             @click="submitOrderWaste">
                             Registrar merma
-                        </button>
+                        </n-button>
                         <p v-if="!canSubmitOrder && !orderSubmitting" class="submit-tip">{{ orderHint }}</p>
                     </section>
                 </template>
@@ -157,7 +153,7 @@
                     <div class="price-row">
                         <n-input-number v-model:value="referencePrice" :min="0" :precision="2"
                             class="price-input" placeholder="Vacío si no aplica" />
-                        <button type="button" class="link" @click="omitPrice">Omitir</button>
+                        <n-button text type="primary" size="small" @click="omitPrice">Omitir</n-button>
                     </div>
                     <p class="help">Solo como referencia; no afecta la caja.</p>
                 </section>
@@ -187,10 +183,10 @@
                         <b>{{ subtotal }}</b>
                     </div>
 
-                    <button type="button" class="btn primary submit-btn" :disabled="!canSubmit || submitting"
+                    <n-button type="primary" block :disabled="!canSubmit || submitting" :loading="submitting"
                         @click="submit">
                         Registrar merma
-                    </button>
+                    </n-button>
                     <p v-if="!canSubmit" class="submit-tip">{{ submitHint }}</p>
                 </section>
             </div>
@@ -202,7 +198,7 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { useMessage } from "naive-ui";
-import { listOrders, listOrderDetails } from "@/api/modules/orders";
+import { listOrdersByPage, listOrderDetails } from "@/api/modules/orders";
 import { searchProductByName } from "@/api/modules/products";
 import { getSupplies } from "@/api/modules/supplies";
 import { getWasteUnitCost, registerDirectWaste } from "@/api/modules/wasteReport";
@@ -328,8 +324,15 @@ const itemPrice = (item) => {
 const loadOrders = async () => {
     loadingOrders.value = true;
     try {
-        const response = await listOrders({ status: "1", tables: true, take_aways: false, deliverys: false });
-        orders.value = response.data?.results || [];
+        // El backend pagina (20 por defecto, máx. 100): se piden todas las páginas de mesas abiertas.
+        const filters = { status: "1", tables: true, take_aways: false, deliverys: false };
+        const all = [];
+        for (let page = 1; page <= 50; page++) {
+            const response = await listOrdersByPage(filters, page, 100);
+            all.push(...(response.data?.results || []));
+            if (!response.data?.next) break;
+        }
+        orders.value = all;
     } catch (error) {
         console.error(error);
         message.error("No se pudieron cargar los pedidos abiertos.");
@@ -585,60 +588,22 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* Diseño Flizzy: colores del tema activo (--w-* llega desde el panel lateral de WasteView). */
 .register-waste {
     display: grid;
     gap: 16px;
     max-width: 1180px;
-    color: var(--text);
+    color: var(--w-text);
     font-size: 13px;
 }
 
-.state {
-    border: 1px dashed #cbd5e1;
-    border-radius: 8px;
-    padding: 28px;
-    text-align: center;
-    color: var(--muted);
-}
-
-.state b {
-    display: block;
-    color: var(--text);
-    font-size: 14px;
-    margin-bottom: 4px;
-}
-
-.state.blocked {
-    border-color: #f5c2bd;
-    background: var(--red-soft);
-    color: var(--red);
-}
-
-/* Éxito (Vía B): aviso arriba para registrar otra. */
-.success {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    border: 1px solid #b7e4c2;
-    background: #eefbf1;
-    border-radius: 8px;
-    padding: 10px 12px;
-}
-
-.success .code {
-    font-family: monospace;
-    font-weight: 800;
-    font-size: 15px;
-    color: var(--primary);
-}
-
-/* Columnas de pasos (una sola columna) */
+/* Pasos numerados (el contador respeta los pasos que se ocultan con v-if) */
 .via-a,
 .via-b {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 20px;
+    counter-reset: step;
 }
 
 .step {
@@ -646,13 +611,31 @@ onMounted(async () => {
     flex-direction: column;
     gap: 10px;
     min-width: 0;
+    padding-left: 34px;
 }
 
 .step__title {
-    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 0 -34px;
     font-size: 14px;
     font-weight: 600;
-    color: var(--text);
+    color: var(--w-text);
+}
+
+.step__title::before {
+    counter-increment: step;
+    content: counter(step);
+    flex: 0 0 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--w-primary-soft);
+    color: var(--w-primary);
 }
 
 .field {
@@ -663,7 +646,7 @@ onMounted(async () => {
 
 .field label {
     font-size: 13px;
-    color: var(--text);
+    color: var(--w-text-2);
     font-weight: 500;
 }
 
@@ -676,13 +659,19 @@ onMounted(async () => {
 
 .counter {
     font-size: 12px;
-    color: var(--muted);
+    color: var(--w-muted);
     white-space: nowrap;
 }
 
-/* Vía A */
+.empty-box {
+    padding: 18px;
+    border: 1px dashed var(--w-border);
+    border-radius: 8px;
+}
+
+/* Vía A: lista de platos */
 .order-line {
-    color: var(--muted);
+    color: var(--w-muted);
     font-size: 13px;
     line-height: 1.5;
 }
@@ -690,7 +679,7 @@ onMounted(async () => {
 .items {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--line);
+    border: 1px solid var(--w-border);
     border-radius: 8px;
     overflow: hidden;
 }
@@ -702,29 +691,30 @@ onMounted(async () => {
     width: 100%;
     padding: 12px;
     border: 0;
-    border-bottom: 1px solid var(--line);
-    background: #fff;
+    border-bottom: 1px solid var(--w-border);
+    background: transparent;
+    color: inherit;
     font: inherit;
     text-align: left;
     cursor: pointer;
+    transition: background-color 0.15s;
 }
 
 .item-row:hover {
-    background: #f7f9fc;
+    background: var(--w-hover);
 }
 
 .item-row.on {
-    background: var(--primary-soft, #e8f0fe);
+    background: var(--w-primary-soft);
 }
 
 .item-row--whole {
-    background: #fafbfc;
+    background: var(--w-soft);
 }
 
 .items__filter {
     padding: 8px 12px;
-    border-bottom: 1px solid var(--line);
-    background: #fff;
+    border-bottom: 1px solid var(--w-border);
 }
 
 /* La lista de platos no empuja el resto del formulario: scroll propio. */
@@ -733,14 +723,15 @@ onMounted(async () => {
     overflow-y: auto;
 }
 
-.items__scroll .item-row:last-child {
+.items__scroll .item-row:last-child,
+.item-row:last-child {
     border-bottom: 0;
 }
 
 .items__none {
     padding: 14px;
     text-align: center;
-    color: var(--muted);
+    color: var(--w-muted);
     font-size: 12px;
 }
 
@@ -748,19 +739,14 @@ onMounted(async () => {
     flex: 0 0 16px;
     width: 16px;
     height: 16px;
-    border: 2px solid #cbd5e1;
+    border: 2px solid var(--w-border);
     border-radius: 50%;
-    background: #fff;
 }
 
 .item-row.on .item-row__radio {
-    border-color: var(--primary, #1f6feb);
-    box-shadow: inset 0 0 0 3px #fff;
-    background: var(--primary, #1f6feb);
-}
-
-.item-row:last-child {
-    border-bottom: 0;
+    border-color: var(--w-primary);
+    background: var(--w-primary);
+    box-shadow: inset 0 0 0 3px var(--w-card);
 }
 
 .item-row__info {
@@ -771,42 +757,17 @@ onMounted(async () => {
 }
 
 .item-row__name {
-    color: var(--text);
+    color: var(--w-text);
     font-weight: 600;
 }
 
 .item-row__meta {
-    color: var(--muted);
+    color: var(--w-muted);
     font-size: 12px;
 }
 
 .qty-field {
     margin-top: 4px;
-}
-
-.summary-box__note {
-    margin: 0;
-    font-size: 12px;
-    color: var(--muted);
-    line-height: 1.45;
-}
-
-.help {
-    margin: 2px 0 0;
-    font-size: 12px;
-    color: var(--muted);
-}
-
-.empty {
-    border: 1px dashed #cbd5e1;
-    border-radius: 8px;
-    padding: 28px;
-    text-align: center;
-    color: var(--muted);
-}
-
-.empty.short {
-    padding: 18px;
 }
 
 /* Vía B */
@@ -832,15 +793,28 @@ onMounted(async () => {
     flex: 1 1 200px;
 }
 
-/* Caja de resumen */
+.help {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--w-muted);
+}
+
+/* Resumen y botón de registro */
 .summary-box {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    background: #fafbfc;
-    border: 1px solid var(--line);
-    border-radius: 10px;
     padding: 16px;
+    border-radius: 8px;
+    background: var(--w-soft);
+    border: 1px solid var(--w-border);
+}
+
+.summary-box__note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--w-muted);
+    line-height: 1.45;
 }
 
 .summary-box__row {
@@ -852,89 +826,52 @@ onMounted(async () => {
 }
 
 .summary-box__row > span {
-    color: var(--muted);
+    color: var(--w-muted);
 }
 
 .summary-box__row > b {
     text-align: right;
     word-break: break-word;
+    font-weight: 600;
 }
 
 .summary-box__row--total {
     padding-top: 12px;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--w-border);
 }
 
 .summary-box__row--total > span {
-    color: var(--text);
+    color: var(--w-text);
     font-weight: 700;
 }
 
 .summary-box__row--total > b {
-    font-size: 18px;
-    font-weight: 800;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--w-error);
 }
 
 .summary-box__warn {
     font-size: 12px;
-    color: var(--amber);
+    color: var(--w-warning);
 }
 
 .submit-tip {
     margin: -4px 0 0;
     font-size: 12px;
-    color: var(--muted);
+    color: var(--w-muted);
+    text-align: center;
 }
 
-/* Botones */
-.btn {
-    border: 0;
-    border-radius: 6px;
-    padding: 8px 14px;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-}
+@media (max-width: 480px) {
+    .step {
+        padding-left: 0;
+    }
 
-.btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
+    .step__title {
+        margin-left: 0;
+    }
 
-.btn.primary {
-    background: var(--primary);
-    color: #fff;
-}
-
-.btn.ghost {
-    background: #fff;
-    border: 1px solid var(--line);
-    color: var(--text);
-}
-
-.btn.sm {
-    padding: 5px 10px;
-    font-size: 12px;
-    white-space: nowrap;
-}
-
-.btn.submit-btn {
-    width: 100%;
-    padding: 10px 14px;
-}
-
-.link {
-    color: var(--primary);
-    font-weight: 700;
-    cursor: pointer;
-    background: none;
-    border: 0;
-    font: inherit;
-    font-size: 12px;
-    white-space: nowrap;
-}
-
-@media (max-width: 360px) {
     .qty-input {
         width: 100%;
     }
