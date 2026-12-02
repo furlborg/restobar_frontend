@@ -34,6 +34,12 @@ export function isTaxedFreeAffectation(afc) {
   return TAXED_FREE_AFFECTATIONS.includes(Number(afc));
 }
 
+/** Importe que se cobra por una línea: las gratuitas (11-16 y 21) no se cobran. */
+export function chargedLineTotal(detail) {
+  if (isFreeAffectation(detail?.product_affectation)) return 0;
+  return (Number(detail?.price_sale) || 0) * (Number(detail?.quantity) || 0);
+}
+
 export function allowedFreeAffectations(originalAfc) {
   const original = Number(originalAfc);
   if (original === AFFECTATION_TAXED) {

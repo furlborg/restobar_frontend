@@ -181,13 +181,6 @@ const route = useRoute();
 const router = useRouter();
 const { grandTotal, taxBreakdown, summary } = useSaleTotals();
 const { processTakeAwayOrder, processCreateOrder } = useOrderProcessing();
-// FLZ-GRA-05 / D1: autorización previa si la venta lleva cortesías o consumo interno.
-const {
-  show: showFreeAuthModal,
-  ensure: ensureFreeAuthorization,
-  onAuthorized: onFreeAuthorized,
-  onVisibility: onFreeAuthVisibility,
-} = useFreeSaleAuthorization({ sale, details: () => saleStore.toSale });
 
 // Estado UI agrupado en objeto reactivo para mejor organización
 const ui = reactive({
@@ -294,6 +287,15 @@ const sale = ref({
   igv_amount: 0,
   total_igv: "0.00",
 });
+
+// FLZ-GRA-05 / D1: autorización previa si la venta lleva cortesías o consumo interno.
+// Debe ir después de `const sale`: leerlo antes lanza ReferenceError (TDZ) y la vista queda en blanco.
+const {
+  show: showFreeAuthModal,
+  ensure: ensureFreeAuthorization,
+  onAuthorized: onFreeAuthorized,
+  onVisibility: onFreeAuthVisibility,
+} = useFreeSaleAuthorization({ sale, details: () => saleStore.toSale });
 
 // Sincroniza los totales del objeto sale con los cálculos de useSaleTotals
 const syncSaleTotals = () => {

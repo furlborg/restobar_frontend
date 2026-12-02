@@ -1,22 +1,17 @@
 <template>
-    <!-- Módulo unificado "Anulaciones y mermas" (absorbe la antigua pantalla Mermas). -->
-    <div class="anulate-view">
-        <div class="anulate-header">
-            <h1>Anulaciones y mermas</h1>
-            <div class="anulate-switcher">
-                <button v-for="view in availableViews" :key="view.key" :class="{ on: activeView === view.key }"
-                    @click="selectView(view.key)">
-                    {{ view.label }}
-                </button>
-            </div>
-        </div>
-
-        <WasteView v-if="activeView === 'waste'" />
-        <div v-else class="anulate-panel">
-            <SalesAnulate v-if="activeView === 'sales'" />
-            <OrdersAnulate v-else />
-        </div>
-    </div>
+    <n-card class="anulate-view" title="Anulaciones y mermas" :segmented="{ content: 'hard' }">
+        <!-- Módulo unificado "Anulaciones y mermas" (absorbe la antigua pantalla Mermas).
+             El comentario va dentro del n-card: en la raíz del template, en desarrollo, la página tiene
+             dos nodos raíz y el <transition mode="out-in"> del layout se queda colgado al salir (pantalla en blanco). -->
+        <n-tabs :value="activeView" type="line" :tabs-padding="4" @update:value="selectView">
+            <n-tab-pane v-for="view in availableViews" :key="view.key" :name="view.key" :tab="view.label"
+                display-directive="if">
+                <WasteView v-if="view.key === 'waste'" />
+                <SalesAnulate v-else-if="view.key === 'sales'" />
+                <OrdersAnulate v-else />
+            </n-tab-pane>
+        </n-tabs>
+    </n-card>
 </template>
 
 <script setup>
@@ -63,64 +58,12 @@ const selectView = (key) => {
 </script>
 
 <style scoped>
+/* Mismo contenedor que Ventas: n-card con cabecera y pestañas del sistema. */
 .anulate-view {
-    --line: #e6e9ef;
-    --text: #1f2937;
-    --muted: #6b7280;
-    --primary: #1f6feb;
-    --primary-soft: #e8f0fe;
     min-width: 0;
-    color: var(--text);
-    font-size: 13px;
 }
 
-.anulate-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-    padding: 20px 20px 0;
-}
-
-.anulate-header h1 {
-    font-size: 20px;
-    margin: 0;
-    font-weight: 700;
-}
-
-/* Selector flotante segmentado (tipo "pills"). */
-.anulate-switcher {
-    display: flex;
-    gap: 4px;
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-    padding: 4px;
-    max-width: 100%;
-    overflow-x: auto;
-}
-
-.anulate-switcher button {
-    border: 0;
-    background: none;
-    padding: 7px 14px;
-    border-radius: 8px;
-    font: inherit;
-    color: var(--muted);
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.anulate-switcher button.on {
-    background: var(--primary-soft);
-    color: var(--primary);
-    font-weight: 700;
-}
-
-/* Ventas/Órdenes anuladas dentro del mismo contenedor visual (sin n-card + h2 duplicados). */
-.anulate-panel {
-    padding: 20px;
+.anulate-view :deep(.n-tab-pane) {
+    padding-top: 16px;
 }
 </style>

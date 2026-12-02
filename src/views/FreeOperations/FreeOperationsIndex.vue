@@ -1,6 +1,8 @@
 <template>
-    <!-- Pantalla "Operaciones gratuitas" (FLZ-REP-06): cortesías, consumo interno e IGV de retiros. -->
     <div class="free-content">
+        <!-- Pantalla "Operaciones gratuitas" (FLZ-REP-06): cortesías, consumo interno e IGV de retiros.
+             El comentario va dentro del div: en la raíz del template, en desarrollo, la página tiene dos nodos
+             raíz y el <transition mode="out-in"> del layout se queda colgado al salir (pantalla en blanco). -->
         <div class="panel">
             <h1>Operaciones gratuitas</h1>
             <p class="sub">Cortesías y consumo interno. El IGV de los retiros es referencial: se informa a SUNAT, no entra a caja.</p>

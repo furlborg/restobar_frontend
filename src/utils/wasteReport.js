@@ -29,6 +29,8 @@ export function money(value) {
 /** "Mesa 7 · Pedido 1842" / "Para llevar · Pedido 1826" */
 export function originText(origin) {
   if (!origin) return "—";
+  // Merma directa (Vía B): no viene de un pedido.
+  if (!origin.order_id) return "Sin pedido";
   const place = origin.table ? origin.table : origin.order_type_label;
   return `${place} · Pedido ${origin.order_id}`;
 }
