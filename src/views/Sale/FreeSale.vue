@@ -296,7 +296,7 @@ import FreeSaleProductModal from "./components/FreeSaleProductModal.vue";
 import ItemFreeModal from "@/components/FreeOperation/ItemFreeModal.vue";
 import FreeAuthModal from "@/components/FreeOperation/FreeAuthModal.vue";
 import { useFreeSaleAuthorization } from "@/composables/useFreeSaleAuthorization";
-import { getAffectationTag, isFreeAffectation, isTaxedFreeAffectation, calculateTaxedFreeAmounts } from "@/utils/freeOperations";
+import { getAffectationTag, isFreeAffectation, isTaxedFreeAffectation, calculateTaxedFreeAmounts, chargedLineTotal } from "@/utils/freeOperations";
 import PaymentTotals from "@/views/Order/components/PaymentTotals.vue";
 
 export default defineComponent({
@@ -307,6 +307,8 @@ export default defineComponent({
     PreviewDrawer,
     FreeSaleProductModal,
     PaymentTotals,
+    ItemFreeModal,
+    FreeAuthModal,
   },
   setup() {
     const dateNow = ref(null);
@@ -344,12 +346,6 @@ export default defineComponent({
     const freeSaleDetails = computed(() => saleStore.sale_details);
     const showFreeModal = ref(false);
     const activeDetail = ref(null);
-    const {
-      show: showFreeAuthModal,
-      ensure: ensureFreeAuthorization,
-      onAuthorized: onFreeAuthorized,
-      onVisibility: onFreeAuthVisibility,
-    } = useFreeSaleAuthorization({ sale, details: () => saleStore.sale_details });
 
     const openFreeModal = (detail) => {
       activeDetail.value = detail;
@@ -570,11 +566,8 @@ export default defineComponent({
     const showObservations = ref(false);
 
     const subTotal = computed(() => {
-      return freeSaleDetails.value.reduce((acc, curVal) => {
-        return Number(curVal.product_affectation) === 21
-          ? (acc += 0)
-          : (acc += curVal.price_sale * curVal.quantity);
-      }, 0);
+      // Las gratuitas (cortesía/consumo interno 11-16 y 21) no se cobran.
+      return freeSaleDetails.value.reduce((acc, curVal) => acc + chargedLineTotal(curVal), 0);
     });
 
     const products_count = computed(() => {
@@ -642,6 +635,13 @@ export default defineComponent({
       igv_amount: 0,
       free_authorization: null,
     });
+    // Debe ir después de `const sale`: leerlo antes lanza ReferenceError (TDZ) y la vista queda en blanco.
+    const {
+      show: showFreeAuthModal,
+      ensure: ensureFreeAuthorization,
+      onAuthorized: onFreeAuthorized,
+      onVisibility: onFreeAuthVisibility,
+    } = useFreeSaleAuthorization({ sale, details: () => saleStore.sale_details });
 
     // date_sale/due_date van como "dd/MM/yyyy HH:mm:ss"; new Date() los leería como MM/dd.
     const parseSaleDate = (str) => {

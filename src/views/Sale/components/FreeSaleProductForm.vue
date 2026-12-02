@@ -224,6 +224,7 @@ export default defineComponent({
 
     return {
       productStore,
+      regularAffectations,
       settingsStore,
       form,
       rules,

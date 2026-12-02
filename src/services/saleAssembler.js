@@ -10,6 +10,7 @@
  */
 
 import { round2 } from "@/utils/money";
+import { chargedLineTotal } from "@/utils/freeOperations";
 
 /**
  * Builds a unified sale payload from order store data
@@ -262,13 +263,8 @@ function determineOrderStatus(saleData, context) {
 export function computePayloadTotals(payload) {
   const { sale_details = [], sale_product_sets = [] } = payload;
 
-  const productTotal = sale_details.reduce(
-    (acc, detail) =>
-      Number(detail.product_affectation) === 21
-        ? acc
-        : acc + Number(detail.price_sale || 0) * Number(detail.quantity || 0),
-    0,
-  );
+  // Las gratuitas (cortesía/consumo interno 11-16 y 21) no se cobran.
+  const productTotal = sale_details.reduce((acc, detail) => acc + chargedLineTotal(detail), 0);
 
   const menuTotal = sale_product_sets.reduce(
     (acc, set) => acc + Number(set.price || 0) * Number(set.quantity || 0),

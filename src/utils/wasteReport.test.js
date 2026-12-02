@@ -24,6 +24,11 @@ test("originText: mesa o tipo de pedido + número", () => {
   assert.equal(originText({ table: null, order_id: 1826, order_type_label: "Para llevar" }), "Para llevar · Pedido 1826");
 });
 
+test("originText: merma directa (sin pedido) no muestra 'null · Pedido null'", () => {
+  assert.equal(originText({ table: null, order_id: null, order_type_label: null }), "Sin pedido");
+  assert.equal(originText(null), "—");
+});
+
 test("reasonPill: colores del mockup y gris por defecto", () => {
   assert.equal(reasonPill("PRODUCTO_MALOGRADO"), "p-red");
   assert.equal(reasonPill("ROTURA_DERRAME"), "p-amber");
