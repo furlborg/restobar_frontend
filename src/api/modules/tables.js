@@ -97,10 +97,11 @@ export async function updateTableOrder(
     orderId,
     details,
     user,
-    ask_for = undefined
+    ask_for = undefined,
+    baseDetails = undefined
 ) {
     const tillStore = useTillStore();
-    
+
     // Use centralized assembler for updates
     const payload = buildTableOrderPayload(details, {
         tillId: tillStore.currentTillID,
@@ -111,8 +112,12 @@ export async function updateTableOrder(
     
     // Add update-specific fields
     payload.id = orderId;
-    
-    return await http.patch(`tables/${idTable}/change_order/`, payload);
+    // Cantidades que esta pantalla conoce del servidor: si el pedido cambió (otro equipo o un envío
+    // anterior cuya respuesta se perdió) el backend responde 409 en vez de duplicar o restar platos.
+    if (Array.isArray(baseDetails)) payload.base_details = baseDetails;
+
+    // La pantalla muestra su propio mensaje (409 / platos ya enviados / sin conexión).
+    return await http.patch(`tables/${idTable}/change_order/`, payload, { skipGlobalError: true });
 }
 
 export async function cancelTableOrder(idTable, dataAnulate) {
