@@ -131,7 +131,7 @@
                                     </td>
                                     <td>
                                         <n-input-number v-if="!isPaymentRoute" class="flizzy-stepper-input" size="small"
-                                            :min="order.id ? saleStore.getOrderQuantity(order.id) : 1"
+                                            :min="minQuantity(order)" :parse="(text) => parseQuantity(text, order)"
                                             v-model:value="order.quantity" @click.stop />
                                         <span v-else class="qty-pill">{{ order.quantity }}</span>
                                     </td>
@@ -234,7 +234,7 @@
                                                     <td>
                                                         <n-input-number v-if="!($route.name === 'TablePayment')"
                                                             class="flizzy-stepper-input" size="small"
-                                                            :min="order.id ? saleStore.getOrderQuantity(order.id) : 1"
+                                                            :min="minQuantity(order)" :parse="(text) => parseQuantity(text, order)"
                                                             v-model:value="order.quantity" @click.stop />
                                                         <span v-else class="qty-pill">{{ order.quantity }}</span>
                                                     </td>
@@ -433,6 +433,15 @@ const getGlobalOrderIndex = (targetOrder) => {
     }
 
     return orderStore.orderList.findIndex(order => order === targetOrder);
+};
+
+// Un plato ya enviado no baja de lo enviado (quitar es Anular); uno nuevo, de 1.
+const minQuantity = (order) => (order.id ? saleStore.getOrderQuantity(order.id) : null) ?? 1;
+// Borrar el número no deja la cantidad vacía: sin `parse`, naive-ui la ponía en null, la fila
+// desaparecía y el pedido salía con 0 (comanda "-N"). Con `parse` el valor se confirma al salir del campo.
+const parseQuantity = (text, order) => {
+    const value = Number(String(text ?? '').trim());
+    return String(text ?? '').trim() === '' || Number.isNaN(value) ? minQuantity(order) : value;
 };
 
 const openOrderModal = (order) => {

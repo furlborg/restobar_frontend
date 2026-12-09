@@ -144,6 +144,8 @@ const selectedCustomerId = ref(null);
 const showConfirm = ref(false);
 const maxQuantity = ref(1);
 const removingItem = ref({ ind: null, id: null });
+// Cantidades guardadas en el servidor ({ id, quantity }) según lo último que supo esta pantalla.
+const serverBase = ref([]);
 const showUserConfirm = ref(false);
 const loadingConfirm = ref(false);
 const userConfirm = ref("");
@@ -240,6 +242,7 @@ const resetStores = () => {
     orderStore.orders = [];
     orderStore.savedOrders = [];
     saleStore.order_initial = [];
+    serverBase.value = [];
     customerIdCounter.value = 1;
 };
 
@@ -299,6 +302,9 @@ const performRetrieveTableOrder = async () => {
                 return detail;
             });
             const detectedCustomers = extractCustomers(mappedOrderDetails);
+            serverBase.value = mappedOrderDetails
+                .filter(detail => detail.id)
+                .map(detail => ({ id: detail.id, quantity: Number(detail.quantity || 0) }));
             orderStore.orders = mappedOrderDetails;
             customers.value = detectedCustomers;
             selectedCustomerId.value = detectedCustomers[0]?.id || null;
@@ -407,14 +413,23 @@ const performCreateTableOrder = async () => {
 const performUpdateTableOrder = async () => {
     loading.value = true;
     try {
-        const response = await updateTableOrder(table, orderStore.orderId, orderStore.orderList, orderUser.value, ask_for.value);
+        const response = await updateTableOrder(table, orderStore.orderId, orderStore.orderList, orderUser.value, ask_for.value, serverBase.value);
         if (response.status === 202) {
             message.success("¡Pedido actualizado correctamente!");
             handleOrderSuccess(response);
         }
     } catch (error) {
         console.error(error);
-        message.error("Algo salió mal...");
+        const serverError = error.response?.data?.error;
+        if (error.response?.status === 409) {
+            // El pedido cambió en el servidor: se muestra lo guardado en vez de reenviar lo de esta pantalla.
+            message.warning(serverError || "El pedido cambió. Se recargó la mesa.", { duration: 6000 });
+            await performRetrieveTableOrder();
+        } else if (!error.response) {
+            message.error("No se pudo conectar con el servidor. Revise su conexión.");
+        } else {
+            message.error(serverError || "Algo salió mal...");
+        }
     } finally {
         resetConfirmState();
     }
@@ -433,12 +448,15 @@ const onItemCancelled = async ({ response, wholeOrder }) => {
         goHome();
         return;
     }
-    const { ind } = removingItem.value;
+    const { ind, id } = removingItem.value;
     if (response.status === 204) {
         orderStore.orderList.splice(ind, 1);
         saleStore.order_initial.splice(ind, 1);
+        serverBase.value = serverBase.value.filter(detail => detail.id !== id);
     } else if (response.status === 202) {
         const { quantity } = response.data;
+        serverBase.value = serverBase.value.map(detail =>
+            detail.id === id ? { ...detail, quantity: detail.quantity - Number(quantity || 0) } : detail);
         orderStore.orderList[ind].quantity -= quantity;
         saleStore.order_initial[ind].quantity -= quantity;
         saleStore.order_initial[ind].subTotal = saleStore.order_initial[ind].quantity * saleStore.order_initial[ind].price;
