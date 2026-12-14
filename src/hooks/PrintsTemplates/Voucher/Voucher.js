@@ -3,6 +3,7 @@ import { numeroALetras } from "@/hooks/numberText.js";
 import { useSettingsStore } from "@/store/modules/settings";
 import { useTableStore } from "@/store/modules/table";
 import { freeAffectationLabel } from "@/utils/freeOperations";
+import { resolveIgvRate } from "@/utils/igv";
 
 import { useSaleStore } from "@/store/modules/sale";
 
@@ -79,8 +80,12 @@ const VoucherPrint = (props) => {
             : parseFloat(props.data.given_amount - totalSale).toFixed("2"),
         };
 
-    const rawRate = settingsStore.business_settings?.sale?.igv_tax ?? 0.18;
-    const ratePercentage = Number(rawRate) > 1 ? Number(rawRate) : Number(rawRate) * 100;
+    // Porcentaje con el que se emitió el comprobante (línea gravada del json_sale), no el de hoy:
+    // al reimprimir una venta de 2026 después del cambio de tasa debe seguir diciendo 10.5 %.
+    const taxedItem = (dataForPrint.items || []).find((item) => String(item.codigo_tipo_afectacion_igv) === "10");
+    const ratePercentage = taxedItem && Number(taxedItem.porcentaje_igv) > 0
+      ? Number(taxedItem.porcentaje_igv)
+      : resolveIgvRate(settingsStore.business_settings?.sale) * 100;
     const igvLabel = `IGV (${ratePercentage % 1 === 0 ? ratePercentage.toFixed(0) : ratePercentage.toFixed(1)}%)`;
 
     NoNoteSale

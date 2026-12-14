@@ -297,6 +297,7 @@ import ItemFreeModal from "@/components/FreeOperation/ItemFreeModal.vue";
 import FreeAuthModal from "@/components/FreeOperation/FreeAuthModal.vue";
 import { useFreeSaleAuthorization } from "@/composables/useFreeSaleAuthorization";
 import { getAffectationTag, isFreeAffectation, isTaxedFreeAffectation, calculateTaxedFreeAmounts, chargedLineTotal } from "@/utils/freeOperations";
+import { resolveIgvRate } from "@/utils/igv";
 import PaymentTotals from "@/views/Order/components/PaymentTotals.vue";
 
 export default defineComponent({
@@ -527,7 +528,7 @@ export default defineComponent({
         if (isTaxedFreeAffectation(curVal.product_affectation)) {
           const base = curVal.price_base != null
             ? Number(curVal.price_base)
-            : calculateTaxedFreeAmounts(curVal.price_sale).priceBase;
+            : calculateTaxedFreeAmounts(curVal.price_sale, resolveIgvRate(settingsStore.businessSettings?.sale)).priceBase;
           return acc + base * quantity;
         }
         return acc + Number(curVal.price_sale || 0) * quantity;

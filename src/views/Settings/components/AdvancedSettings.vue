@@ -457,9 +457,11 @@
                                             <template #feedback>Gravado, exonerado o inafecto.</template>
                                         </n-form-item-gi>
 
-                                        <n-form-item-gi label="Tasa de IGV">
-                                            <n-select v-model:value="current_igv_tax" :options="igvOptions" size="large" />
-                                            <template #feedback>Régimen General 18% o MYPE 10.5%.</template>
+                                        <n-form-item-gi label="Tasa de IGV (%)">
+                                            <n-input-number v-model:value="current_igv_tax" :min="0" :max="30" :step="0.5" :precision="2" placeholder="10.5" size="large" style="width: 100%">
+                                                <template #suffix>%</template>
+                                            </n-input-number>
+                                            <template #feedback>Configuracion del IGV.</template>
                                         </n-form-item-gi>
 
                                         <n-form-item-gi label="Impuesto ICBPER (Bolsas)">
@@ -1411,6 +1413,7 @@ import { useSettingsStore } from "@/store/modules/settings";
 import { updateBusinessSettings, getWhatsAppStatus, logoutWhatsApp } from "@/api/modules/business";
 import { cloneDeep } from "@/utils";
 import { isValidReviewQrUrl } from "@/utils/reviewQr";
+import { normalizeIgvRate } from "@/utils/igv";
 import { useUserStore } from "@/store/modules/user";
 import qr from "qrcode";
 import WhatsAppQrModal from "./whatsapp/WhatsAppQrModal.vue";
@@ -1703,20 +1706,18 @@ export default defineComponent({
         }, { deep: true });
 
         // Opciones de Configuración
-        const igvOptions = [
-            { label: "18% - Régimen General (Costa / Sierra)", value: 0.18 },
-            { label: "10.5% - MYPE Restaurantes (Ley 31556 - 2026)", value: 0.105 },
-            { label: "10% - MYPE Restaurantes (Histórico)", value: 0.10 },
-            { label: "0% - Exonerado / Amazonía (Ley 27037)", value: 0.00 }
-        ];
+        // La tasa se edita en porcentaje (10.5) y se guarda como fracción (0.105), igual que antes.
+        const toPercent = (raw) => {
+            const rate = normalizeIgvRate(raw);
+            return rate === null ? null : Math.round(rate * 10000) / 100;
+        };
+        const toFraction = (pct) => (pct === null || pct === undefined ? null : Math.round(Number(pct) * 100) / 10000);
 
         const current_igv_tax = computed({
-            get: () => {
-                const val = Number(businessSettings.value.sale?.igv_tax ?? 0.18);
-                return val > 1 ? val / 100 : val;
-            },
+            get: () => toPercent(businessSettings.value.sale?.igv_tax ?? 0.18),
             set: (v) => {
-                businessSettings.value.sale.igv_tax = Number(v);
+                if (v === null || v === undefined) return; // la tasa vigente es obligatoria
+                businessSettings.value.sale.igv_tax = toFraction(v);
             }
         });
 
@@ -1792,7 +1793,7 @@ export default defineComponent({
             { key: "fuentes", title: "Tamaños de Letra", tab: "impresiones", tabName: "Impresión y Tickets", icon: "md-print-round", keywords: "fuente letra tamaño cabecera" },
             { key: "comanda_fuente", title: "Tamaño Cabecera Comanda (Mesa y Orden)", tab: "impresiones", tabName: "Impresión y Tickets", icon: "md-print-round", keywords: "mesa orden cabecera comanda kuzeta fuente tamaño" },
             { key: "margenes", title: "Márgenes de Impresión", tab: "impresiones", tabName: "Impresión y Tickets", icon: "md-print-round", keywords: "margenes superior izquierdo" },
-            { key: "igv", title: "Tasa de IGV (18% / 10.5% / 0%)", tab: "ventas", tabName: "Ventas y Facturación", icon: "md-pointofsale-twotone", keywords: "igv impuesto tasa mype sunat" },
+            { key: "igv", title: "Tasa de IGV", tab: "ventas", tabName: "Ventas y Facturación", icon: "md-pointofsale-twotone", keywords: "igv ipm impuesto tasa mype sunat 15" },
             { key: "doc_defecto", title: "Documento por Defecto", tab: "ventas", tabName: "Ventas y Facturación", icon: "md-pointofsale-twotone", keywords: "boleta factura nota de venta comprobante" },
             { key: "claves", title: "Claves de Seguridad para Anular", tab: "ventas", tabName: "Ventas y Facturación", icon: "md-lock-round", keywords: "clave password anular contraseña seguridad" },
             { key: "pos_layout", title: "Posición de Panel y Lista de Cobranza", tab: "ventas", tabName: "Ventas y Facturación", icon: "md-viewquilt-round", keywords: "pos cobranza panel lista izquierda derecha productos layout liquidacion distribucion" },
@@ -1907,6 +1908,9 @@ export default defineComponent({
                     message.error(data?.error || "No tienes permiso para modificar el QR de calificación.");
                 } else if (status === 400 && reviewQrError) {
                     message.error(Array.isArray(reviewQrError) ? reviewQrError[0] : reviewQrError);
+                } else if (status === 400 && data?.sale) {
+                    const firstSaleError = Object.values(data.sale).flat()[0];
+                    message.error(firstSaleError || "Revisa la configuración de ventas e IGV.");
                 } else if (status === 400) {
                     message.error(data?.error || "Revisa los datos de la configuración.");
                 } else {
@@ -2027,7 +2031,6 @@ export default defineComponent({
             productStore,
             printerStore,
             current_igv_tax,
-            igvOptions,
             printOptions,
             invoiceOptions,
             billingLayoutOptions,

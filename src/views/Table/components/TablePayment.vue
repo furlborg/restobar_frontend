@@ -524,6 +524,7 @@ import { useFreeSaleAuthorization } from "@/composables/useFreeSaleAuthorization
 import { round2 } from "@/utils/money";
 import FreeAuthModal from "@/components/FreeOperation/FreeAuthModal.vue";
 import { isFreeAffectation, isTaxedFreeAffectation, calculateTaxedFreeAmounts } from "@/utils/freeOperations";
+import { resolveIgvRate } from "@/utils/igv";
 
 const router = useRouter();
 const route = useRoute();
@@ -643,7 +644,7 @@ const totalsFromToSale = computed(() => {
     .reduce((acc, d) => {
       const qty = Number(d.quantity || 0);
       if (isTaxedFreeAffectation(d.product_affectation)) {
-        const base = d.price_base != null ? Number(d.price_base) : calculateTaxedFreeAmounts(d.price_sale).priceBase;
+        const base = d.price_base != null ? Number(d.price_base) : calculateTaxedFreeAmounts(d.price_sale, resolveIgvRate(settingsStore.businessSettings?.sale)).priceBase;
         return acc + base * qty;
       }
       return acc + Number(d.price_sale || 0) * qty;
@@ -653,7 +654,7 @@ const totalsFromToSale = computed(() => {
     .filter((d) => isTaxedFreeAffectation(d.product_affectation))
     .reduce((acc, d) => {
       const qty = Number(d.quantity || 0);
-      const igv = d.igv_tax != null ? Number(d.igv_tax) : calculateTaxedFreeAmounts(d.price_sale).igvTax;
+      const igv = d.igv_tax != null ? Number(d.igv_tax) : calculateTaxedFreeAmounts(d.price_sale, resolveIgvRate(settingsStore.businessSettings?.sale)).igvTax;
       return acc + igv * qty;
     }, 0);
 

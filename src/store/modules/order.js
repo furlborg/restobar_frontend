@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { useSettingsStore } from "@/store/modules/settings";
+import { resolveIgvRate } from "@/utils/igv";
 
 export const useOrderStore = defineStore("order", {
   state: () => ({
@@ -135,10 +136,8 @@ export const useOrderStore = defineStore("order", {
       if (typeof existence !== "undefined") {
         existence.quantity++;
       } else {
-        const rawTenantIgv = settingsStore.businessSettings?.sale?.igv_tax ?? 0.18;
-        const tenantRate = Number(rawTenantIgv) > 1 ? Number(rawTenantIgv) / 100 : Number(rawTenantIgv);
-        const resolvedIgv = Number(product?.igv_tax || 0);
-        const finalIgv = resolvedIgv > 0 ? (resolvedIgv > 1 ? resolvedIgv / 100 : resolvedIgv) : tenantRate;
+        // Tasa del negocio (con cambio programado); el IGV propio del producto ya no se usa.
+        const finalIgv = resolveIgvRate(settingsStore.businessSettings?.sale);
         let order = {
           product: product.id,
           product_name: product.name,
@@ -198,10 +197,8 @@ export const useOrderStore = defineStore("order", {
           deltaOrder.quantity = Number(deltaOrder.quantity || 0) + qtyToAdd;
           mergeIndications(deltaOrder);
         } else {
-          const rawTenantIgv = settingsStore.businessSettings?.sale?.igv_tax ?? 0.18;
-          const tenantRate = Number(rawTenantIgv) > 1 ? Number(rawTenantIgv) / 100 : Number(rawTenantIgv);
-          const resolvedIgv = Number(product?.igv_tax || 0);
-          const finalIgv = resolvedIgv > 0 ? (resolvedIgv > 1 ? resolvedIgv / 100 : resolvedIgv) : tenantRate;
+          // Tasa del negocio (con cambio programado); el IGV propio del producto ya no se usa.
+          const finalIgv = resolveIgvRate(settingsStore.businessSettings?.sale);
           this.orders.push({
             product: productId,
             product_name:
@@ -240,10 +237,8 @@ export const useOrderStore = defineStore("order", {
         return;
       }
 
-      const rawTenantIgv = settingsStore.businessSettings?.sale?.igv_tax ?? 0.18;
-      const tenantRate = Number(rawTenantIgv) > 1 ? Number(rawTenantIgv) / 100 : Number(rawTenantIgv);
-      const resolvedIgv = Number(product?.igv_tax || 0);
-      const finalIgv = resolvedIgv > 0 ? (resolvedIgv > 1 ? resolvedIgv / 100 : resolvedIgv) : tenantRate;
+      // Tasa del negocio (con cambio programado); el IGV propio del producto ya no se usa.
+      const finalIgv = resolveIgvRate(settingsStore.businessSettings?.sale);
       this.orders.push({
         product: productId,
         product_name: product.product_name ?? product.name,

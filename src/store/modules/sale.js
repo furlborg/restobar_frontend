@@ -9,6 +9,7 @@ import {
   computePayloadTotals,
 } from "@/services/saleAssembler";
 import { useSettingsStore } from "./settings";
+import { resolveIgvRate } from "@/utils/igv";
 import { isFreeAffectation, isTaxedFreeAffectation, calculateTaxedFreeAmounts } from "@/utils/freeOperations";
 
 const businessStore = useBusinessStore();
@@ -203,15 +204,9 @@ export const useSaleStore = defineStore("sale", {
       const settingsStore = useSettingsStore();
       const orderStore = useOrderStore();
       
-      const tenantRateRaw = settingsStore.businessSettings?.sale?.igv_tax ?? 0.18;
-      const tenantRate = Number(tenantRateRaw) > 1 ? Number(tenantRateRaw) / 100 : Number(tenantRateRaw);
-
-      let rate = Number(detail.product_igv || 0);
-      if (!rate) {
-        rate = tenantRate;
-      } else if (rate > 1) {
-        rate = rate / 100;
-      }
+      // Siempre la tasa del negocio vigente hoy (Configuración avanzada, con cambio programado).
+      // El IGV propio del producto ya no se usa: el backend recalcula igual cada línea al guardar.
+      const rate = resolveIgvRate(settingsStore.businessSettings?.sale);
       detail.product_igv = rate;
 
       switch (Number(detail.product_affectation)) {

@@ -81,6 +81,7 @@
 import { computed, ref, watch } from "vue";
 import { getFreeAffectationOptions } from "@/api/modules/products";
 import { useSettingsStore } from "@/store/modules/settings";
+import { resolveIgvRate } from "@/utils/igv";
 import { useProductStore } from "@/store/modules/product";
 import {
   AFFECTATION_TAXED,
@@ -168,8 +169,7 @@ const calculatedAmounts = computed(() => {
   if (!isTaxed.value) {
     return { priceSale: price, priceBase: price, igvTax: 0 };
   }
-  const rawRate = settingsStore.businessSettings?.sale?.igv_tax ?? 0.18;
-  const { priceBase, igvTax } = calculateTaxedFreeAmounts(price, rawRate);
+  const { priceBase, igvTax } = calculateTaxedFreeAmounts(price, resolveIgvRate(settingsStore.businessSettings?.sale));
   return { priceSale: price, priceBase, igvTax };
 });
 

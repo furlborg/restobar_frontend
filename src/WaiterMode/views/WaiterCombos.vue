@@ -156,6 +156,7 @@ import { ref, computed, onMounted } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useMessage } from "naive-ui";
 import { useSettingsStore } from "@/store/modules/settings";
+import { resolveIgvRate } from "@/utils/igv";
 import { useOrderStore } from "@/store/modules/order";
 import { useTableStore } from "@/store/modules/table";
 import { useUserStore } from "@/store/modules/user";
@@ -289,7 +290,7 @@ const addToOrderStore = () => {
       indication: combo.indication || "",
       // Para cálculos de impuestos
       product_affectation: combo.affectation || 20,
-      product_igv: combo.igv_tax || settingsStore.businessSettings.sale.igv_tax,
+      product_igv: resolveIgvRate(settingsStore.businessSettings?.sale),
       icbper: false,
       customer: isCustomerMode ? selectedCustomer : null,
     });
