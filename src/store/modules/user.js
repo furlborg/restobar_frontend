@@ -189,13 +189,15 @@ export const useUserStore = defineStore("user", {
         this.logout();
       }
     },
+    // Renueva el token de acceso con el refresh. Devuelve true si quedó un token nuevo.
     async updateToken() {
       const refreshVal = this.refresh || localStorage.getItem("refresh");
       if (!refreshVal) {
         this.logout();
-        return;
+        return false;
       }
 
+      let renewed = false;
       await refreshToken(refreshVal)
         .then((response) => {
           const accessDuration =
@@ -211,6 +213,7 @@ export const useUserStore = defineStore("user", {
             this.refresh = response.data.refresh;
           }
           this.token = response.data.access;
+          renewed = true;
         })
         .catch((error) => {
           console.error(error);
@@ -221,6 +224,7 @@ export const useUserStore = defineStore("user", {
         .finally(() => {
           console.log("Updating token...");
         });
+      return renewed;
     },
     async blacklistToken() {
       // 1. Liberar bloqueos de mesas en la base de datos ANTES de invalidar credenciales
