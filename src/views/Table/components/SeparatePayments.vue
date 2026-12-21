@@ -585,6 +585,7 @@ import {
   isFreeAffectation,
   isTaxedFreeAffectation,
 } from "@/utils/freeOperations";
+import { resolveIgvRate } from "@/utils/igv";
 import { useRouter } from "vue-router";
 
 export default defineComponent({
@@ -671,7 +672,7 @@ export default defineComponent({
         if (isTaxedFreeAffectation(curVal.product_affectation)) {
           const base = curVal.price_base != null
             ? Number(curVal.price_base)
-            : calculateTaxedFreeAmounts(curVal.price_sale).priceBase;
+            : calculateTaxedFreeAmounts(curVal.price_sale, resolveIgvRate(settingsStore.businessSettings?.sale)).priceBase;
           return acc + base * quantity;
         }
         return acc + Number(curVal.price_sale || 0) * quantity;

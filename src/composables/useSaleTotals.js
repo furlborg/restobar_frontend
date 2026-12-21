@@ -12,9 +12,12 @@ import { computed } from 'vue';
 import { useSaleStore } from '@/store/modules/sale';
 import { round2 } from '@/utils/money';
 import { isFreeAffectation, isTaxedFreeAffectation, calculateTaxedFreeAmounts } from '@/utils/freeOperations';
+import { resolveIgvRate } from '@/utils/igv';
+import { useSettingsStore } from '@/store/modules/settings';
 
 export function useSaleTotals() {
   const saleStore = useSaleStore();
+  const settingsStore = useSettingsStore();
 
   // Core payload (reactive)
   const salePayload = computed(() => saleStore.salePayload);
@@ -29,6 +32,7 @@ export function useSaleTotals() {
   // Tax breakdown for product lines only (menus don't have individual tax breakdown)
   const taxBreakdown = computed(() => {
     const details = salePayload.value.sale_details || [];
+    const igvRate = resolveIgvRate(settingsStore.businessSettings?.sale);
     const menuSets = salePayload.value.sale_product_sets || [];
 
     // Calcular totales de productos regulares por afectación
@@ -42,7 +46,7 @@ export function useSaleTotals() {
       .reduce((acc, d) => {
         const qty = Number(d.quantity || 0);
         if (isTaxedFreeAffectation(d.product_affectation)) {
-          const base = d.price_base != null ? Number(d.price_base) : calculateTaxedFreeAmounts(d.price_sale).priceBase;
+          const base = d.price_base != null ? Number(d.price_base) : calculateTaxedFreeAmounts(d.price_sale, igvRate).priceBase;
           return acc + base * qty;
         }
         return acc + Number(d.price_sale || 0) * qty;
@@ -51,7 +55,7 @@ export function useSaleTotals() {
     const free_igv = details.filter(d => isTaxedFreeAffectation(d.product_affectation))
       .reduce((acc, d) => {
         const qty = Number(d.quantity || 0);
-        const igv = d.igv_tax != null ? Number(d.igv_tax) : calculateTaxedFreeAmounts(d.price_sale).igvTax;
+        const igv = d.igv_tax != null ? Number(d.igv_tax) : calculateTaxedFreeAmounts(d.price_sale, igvRate).igvTax;
         return acc + igv * qty;
       }, 0);
 
