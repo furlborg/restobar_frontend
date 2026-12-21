@@ -457,9 +457,11 @@
                                             <template #feedback>Gravado, exonerado o inafecto.</template>
                                         </n-form-item-gi>
 
-                                        <n-form-item-gi label="Tasa de IGV">
-                                            <n-select v-model:value="current_igv_tax" :options="igvOptions" size="large" />
-                                            <template #feedback>Régimen General 18% o MYPE 10.5%.</template>
+                                        <n-form-item-gi label="Tasa de IGV (%)">
+                                            <n-input-number v-model:value="current_igv_tax" :min="0" :max="30" :step="0.5" :precision="2" placeholder="10.5" size="large" style="width: 100%">
+                                                <template #suffix>%</template>
+                                            </n-input-number>
+                                            <template #feedback>Configuracion del IGV.</template>
                                         </n-form-item-gi>
 
                                         <n-form-item-gi label="Impuesto ICBPER (Bolsas)">
@@ -1292,6 +1294,52 @@
                                 </n-alert>
                             </n-card>
                         </div>
+
+                        <div class="settings-card-group">
+                            <div class="card-group-header">
+                                <div class="card-header-icon whatsapp-bg"><v-icon name="bi-whatsapp" /></div>
+                                <div>
+                                    <h3 class="group-title">Mensaje del Comprobante</h3>
+                                    <p class="group-desc">Texto que acompaña al comprobante cuando se envía por WhatsApp. Los datos entre llaves se reemplazan solos en cada envío.</p>
+                                </div>
+                            </div>
+
+                            <n-card class="settings-inner-card" :bordered="true">
+                                <n-form :disabled="!editMode" label-placement="top">
+                                    <n-form-item label="Mensaje">
+                                        <n-input
+                                            ref="whatsappMessageInput"
+                                            @focus="whatsappMessageTouched = true"
+                                            v-model:value="whatsappMessage"
+                                            type="textarea"
+                                            :autosize="{ minRows: 5, maxRows: 10 }"
+                                            :maxlength="1000"
+                                            show-count
+                                        />
+                                    </n-form-item>
+                                </n-form>
+
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                                    <n-text depth="3" class="fs-7">Insertar dato:</n-text>
+                                    <n-button
+                                        v-for="field in whatsappMessageFields"
+                                        :key="field.key"
+                                        size="tiny"
+                                        secondary
+                                        :disabled="!editMode"
+                                        @click="insertWhatsappField(field.key)"
+                                    >
+                                        {{ field.label }}
+                                    </n-button>
+                                    <n-button size="tiny" tertiary type="warning" :disabled="!editMode" @click="resetWhatsappMessage">
+                                        Restaurar mensaje predeterminado
+                                    </n-button>
+                                </div>
+
+                                <n-text depth="3" class="fs-7 d-block mb-1">Vista previa (con datos de ejemplo):</n-text>
+                                <div class="whatsapp-message-preview">{{ whatsappMessagePreview }}</div>
+                            </n-card>
+                        </div>
                     </div>
                 </n-tab-pane>
 
@@ -1411,6 +1459,8 @@ import { useSettingsStore } from "@/store/modules/settings";
 import { updateBusinessSettings, getWhatsAppStatus, logoutWhatsApp } from "@/api/modules/business";
 import { cloneDeep } from "@/utils";
 import { isValidReviewQrUrl } from "@/utils/reviewQr";
+import { normalizeIgvRate } from "@/utils/igv";
+import { DEFAULT_WHATSAPP_MESSAGE, WHATSAPP_MESSAGE_FIELDS, whatsappMessageExample } from "@/utils/whatsappMessage";
 import { useUserStore } from "@/store/modules/user";
 import qr from "qrcode";
 import WhatsAppQrModal from "./whatsapp/WhatsAppQrModal.vue";
@@ -1703,20 +1753,18 @@ export default defineComponent({
         }, { deep: true });
 
         // Opciones de Configuración
-        const igvOptions = [
-            { label: "18% - Régimen General (Costa / Sierra)", value: 0.18 },
-            { label: "10.5% - MYPE Restaurantes (Ley 31556 - 2026)", value: 0.105 },
-            { label: "10% - MYPE Restaurantes (Histórico)", value: 0.10 },
-            { label: "0% - Exonerado / Amazonía (Ley 27037)", value: 0.00 }
-        ];
+        // La tasa se edita en porcentaje (10.5) y se guarda como fracción (0.105), igual que antes.
+        const toPercent = (raw) => {
+            const rate = normalizeIgvRate(raw);
+            return rate === null ? null : Math.round(rate * 10000) / 100;
+        };
+        const toFraction = (pct) => (pct === null || pct === undefined ? null : Math.round(Number(pct) * 100) / 10000);
 
         const current_igv_tax = computed({
-            get: () => {
-                const val = Number(businessSettings.value.sale?.igv_tax ?? 0.18);
-                return val > 1 ? val / 100 : val;
-            },
+            get: () => toPercent(businessSettings.value.sale?.igv_tax ?? 0.18),
             set: (v) => {
-                businessSettings.value.sale.igv_tax = Number(v);
+                if (v === null || v === undefined) return; // la tasa vigente es obligatoria
+                businessSettings.value.sale.igv_tax = toFraction(v);
             }
         });
 
@@ -1792,7 +1840,7 @@ export default defineComponent({
             { key: "fuentes", title: "Tamaños de Letra", tab: "impresiones", tabName: "Impresión y Tickets", icon: "md-print-round", keywords: "fuente letra tamaño cabecera" },
             { key: "comanda_fuente", title: "Tamaño Cabecera Comanda (Mesa y Orden)", tab: "impresiones", tabName: "Impresión y Tickets", icon: "md-print-round", keywords: "mesa orden cabecera comanda kuzeta fuente tamaño" },
             { key: "margenes", title: "Márgenes de Impresión", tab: "impresiones", tabName: "Impresión y Tickets", icon: "md-print-round", keywords: "margenes superior izquierdo" },
-            { key: "igv", title: "Tasa de IGV (18% / 10.5% / 0%)", tab: "ventas", tabName: "Ventas y Facturación", icon: "md-pointofsale-twotone", keywords: "igv impuesto tasa mype sunat" },
+            { key: "igv", title: "Tasa de IGV", tab: "ventas", tabName: "Ventas y Facturación", icon: "md-pointofsale-twotone", keywords: "igv ipm impuesto tasa mype sunat 15" },
             { key: "doc_defecto", title: "Documento por Defecto", tab: "ventas", tabName: "Ventas y Facturación", icon: "md-pointofsale-twotone", keywords: "boleta factura nota de venta comprobante" },
             { key: "claves", title: "Claves de Seguridad para Anular", tab: "ventas", tabName: "Ventas y Facturación", icon: "md-lock-round", keywords: "clave password anular contraseña seguridad" },
             { key: "pos_layout", title: "Posición de Panel y Lista de Cobranza", tab: "ventas", tabName: "Ventas y Facturación", icon: "md-viewquilt-round", keywords: "pos cobranza panel lista izquierda derecha productos layout liquidacion distribucion" },
@@ -1806,6 +1854,7 @@ export default defineComponent({
             { key: "kds_cocina", title: "Pantalla KDS de Cocina", tab: "kds", tabName: "Cocina / KDS", icon: "md-kitchen-twotone", keywords: "kds cocina sonido timbre campana pantalla" },
             { key: "print_kiosk_order_ticket", title: "Imprimir comanda del kiosko", tab: "kds", tabName: "Cocina / KDS", icon: "md-kitchen-twotone", keywords: "kiosko autoservicio comanda imprimir kds" },
             { key: "whatsapp", title: "Vinculación con WhatsApp", tab: "whatsapp", tabName: "WhatsApp", icon: "bi-whatsapp", keywords: "whatsapp qr zendy emiteca celular" },
+            { key: "whatsapp_message", title: "Mensaje del comprobante por WhatsApp", tab: "whatsapp", tabName: "WhatsApp", icon: "bi-whatsapp", keywords: "whatsapp mensaje texto personalizar comprobante plantilla" },
             { key: "review_qr", title: "QR de calificación", tab: "integraciones", tabName: "Integraciones", icon: "md-qrcode", keywords: "qr calificacion reseña enlace review opinion encuesta" },
             { key: "api_token", title: "Token API Clientes", tab: "integraciones", tabName: "Integraciones", icon: "gi-settings-knobs", keywords: "api token bearer reniec sunat consulta" }
         ];
@@ -1907,6 +1956,9 @@ export default defineComponent({
                     message.error(data?.error || "No tienes permiso para modificar el QR de calificación.");
                 } else if (status === 400 && reviewQrError) {
                     message.error(Array.isArray(reviewQrError) ? reviewQrError[0] : reviewQrError);
+                } else if (status === 400 && data?.sale) {
+                    const firstSaleError = Object.values(data.sale).flat()[0];
+                    message.error(firstSaleError || "Revisa la configuración de ventas e IGV.");
                 } else if (status === 400) {
                     message.error(data?.error || "Revisa los datos de la configuración.");
                 } else {
@@ -1942,6 +1994,32 @@ export default defineComponent({
         // Estado WhatsApp
         const showWhatsAppModal = ref(false);
         const loadingLogout = ref(false);
+
+        // Mensaje del comprobante por WhatsApp (sale.whatsapp_message). Vacío o ausente = predeterminado.
+        const whatsappMessageInput = ref(null);
+        const whatsappMessageTouched = ref(false); // el usuario ya puso el cursor en el cuadro
+        const whatsappMessage = computed({
+            get: () => businessSettings.value.sale?.whatsapp_message || DEFAULT_WHATSAPP_MESSAGE,
+            set: (value) => {
+                if (businessSettings.value.sale) businessSettings.value.sale.whatsapp_message = value;
+            },
+        });
+        const whatsappMessageFields = WHATSAPP_MESSAGE_FIELDS;
+        const whatsappMessagePreview = computed(() => whatsappMessageExample(whatsappMessage.value));
+        // Inserta {dato} donde está el cursor (o al final si el cuadro no tiene foco).
+        const insertWhatsappField = (key) => {
+            const token = `{${key}}`;
+            const current = whatsappMessage.value;
+            // Al pulsar el botón el cuadro pierde el foco, pero conserva la posición del cursor.
+            const el = whatsappMessageInput.value?.textareaElRef;
+            const hasCursor = el && whatsappMessageTouched.value;
+            const start = hasCursor ? el.selectionStart : current.length;
+            const end = hasCursor ? el.selectionEnd : current.length;
+            whatsappMessage.value = current.slice(0, start) + token + current.slice(end);
+        };
+        const resetWhatsappMessage = () => {
+            whatsappMessage.value = DEFAULT_WHATSAPP_MESSAGE;
+        };
         const whatsappStatus = ref({
             state: "disconnected",
             phone_number: null,
@@ -2027,7 +2105,13 @@ export default defineComponent({
             productStore,
             printerStore,
             current_igv_tax,
-            igvOptions,
+            whatsappMessage,
+            whatsappMessageInput,
+            whatsappMessageTouched,
+            whatsappMessageFields,
+            whatsappMessagePreview,
+            insertWhatsappField,
+            resetWhatsappMessage,
             printOptions,
             invoiceOptions,
             billingLayoutOptions,
@@ -2536,5 +2620,17 @@ export default defineComponent({
         width: auto;
         white-space: nowrap;
     }
+}
+
+/* Vista previa del mensaje de WhatsApp: burbuja tipo chat, respeta saltos de línea */
+.whatsapp-message-preview {
+    white-space: pre-wrap;
+    word-break: break-word;
+    background: #dcf8c6;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.45;
+    max-width: 480px;
 }
 </style>
