@@ -1,6 +1,8 @@
 // Reglas y utilidades para operaciones gratuitas: cortesía y consumo interno (FLZ-GRA-01, FLZ-GRA-05, FLZ-GRA-07).
 // Funciones puras que replican la lógica del backend (apps/sale/free_operations.py).
 
+import { FALLBACK_IGV_RATE, normalizeIgvRate } from "./igv.js";
+
 export const AFFECTATION_TAXED = 10;
 export const AFFECTATION_EXONERATED = 20;
 export const AFFECTATION_FREE = 21;
@@ -132,12 +134,11 @@ export function buildFreeAuthorizationPayload(credentials, mode) {
 /**
  * Calcula base imponible e IGV referencial de una línea gratuita gravada (11-16).
  */
-export function calculateTaxedFreeAmounts(priceSale, igvRate = 0.18) {
+export function calculateTaxedFreeAmounts(priceSale, igvRate = FALLBACK_IGV_RATE) {
   const price = Number(priceSale) || 0;
-  const rate = Number(igvRate) || 0.18;
-  const normalizedRate = rate > 1 ? rate / 100 : rate;
+  const rate = normalizeIgvRate(igvRate) ?? FALLBACK_IGV_RATE; // 0 % es una tasa válida
 
-  const base = Math.round((price / (1 + normalizedRate)) * 100) / 100;
+  const base = Math.round((price / (1 + rate)) * 100) / 100;
   const igv = Math.round((price - base) * 100) / 100;
 
   return {

@@ -3,7 +3,7 @@ import { numeroALetras } from "@/hooks/numberText.js";
 import { useSettingsStore } from "@/store/modules/settings";
 import { useTableStore } from "@/store/modules/table";
 import { freeAffectationLabel } from "@/utils/freeOperations";
-import { resolveIgvRate } from "@/utils/igv";
+import { formatIgvPercentage, resolveIgvRate } from "@/utils/igv";
 import { paymentMethodName, paymentRows } from "@/utils/paymentMethods";
 
 import { useSaleStore } from "@/store/modules/sale";
@@ -99,7 +99,7 @@ const VoucherPrint = (props) => {
     const ratePercentage = taxedItem && Number(taxedItem.porcentaje_igv) > 0
       ? Number(taxedItem.porcentaje_igv)
       : resolveIgvRate(settingsStore.business_settings?.sale) * 100;
-    const igvLabel = `IGV (${ratePercentage % 1 === 0 ? ratePercentage.toFixed(0) : ratePercentage.toFixed(1)}%)`;
+    const igvLabel = `IGV (${formatIgvPercentage(ratePercentage)}%)`;
 
     NoNoteSale
       ? (newTotal = {

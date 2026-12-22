@@ -116,3 +116,9 @@ test("freeOperationsModuleEnabled: activo por defecto, apagado solo con false ex
   assert.equal(freeOperationsModuleEnabled({ modules: { show_free_operations: true } }), true);
   assert.equal(freeOperationsModuleEnabled({ modules: { show_free_operations: false } }), false);
 });
+
+test("calculateTaxedFreeAmounts: con tasa 0 % no inventa IGV y sin tasa usa 18 %", () => {
+  assert.deepEqual(calculateTaxedFreeAmounts(20, 0), { priceBase: 20, igvTax: 0 });
+  assert.deepEqual(calculateTaxedFreeAmounts(20, 18), { priceBase: 16.95, igvTax: 3.05 });
+  assert.deepEqual(calculateTaxedFreeAmounts(20), { priceBase: 16.95, igvTax: 3.05 });
+});
