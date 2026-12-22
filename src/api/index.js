@@ -4,7 +4,7 @@ import { sleep } from "@/utils";
 import { createDiscreteApi } from "naive-ui";
 import { trackRequest, trackResponse, trackError } from "@/version/updateBarrier";
 import { addContractHeader, noteContractResponse } from "@/version/clientContract";
-import { canRetryWithNewToken, createSingleFlight, isExpiredTokenError } from "@/utils/sessionRenewal";
+import { canRetryWithNewToken, createSingleFlight, isExpiredTokenError, isRefreshRequest } from "@/utils/sessionRenewal";
 
 const { message } = createDiscreteApi(["message"]);
 
@@ -23,13 +23,25 @@ export const httpV2 = axios.create({
 // quedaba en Mesas o en Cobro más tiempo era expulsado al hacer cualquier acción ("se desconecta
 // de la nada"). Ahora, ante un 401 por token vencido, se renueva con el refresh y se reintenta,
 // con una sola renovación aunque fallen varias peticiones a la vez.
-const renewSessionOnce = createSingleFlight(() => useUserStore().updateToken());
+const renewSessionOnce = createSingleFlight(async () => {
+  const userStore = useUserStore();
+  const renewed = await userStore.updateToken();
+  // Avisa una sola vez, y solo si la sesión terminó de verdad: con un corte de red sigue abierta.
+  if (!renewed && !userStore.isAuthenticated) notifySessionExpired();
+  return renewed;
+});
 
-// Renueva y reintenta la petición; si no se puede, cierra la sesión como antes.
+function notifySessionExpired() {
+  showToast("warning", "Tu sesión expiró. Inicia sesión nuevamente.");
+  import("@/router")
+    .then(({ default: router }) => router.push({ name: "Login" }))
+    .catch(() => {});
+}
+
+// Renueva y reintenta la petición. El propio refresh no pasa por aquí: lo resuelve updateToken.
 async function retryWithRenewedSession(instance, error) {
   const userStore = useUserStore();
   const config = error.config;
-  const wasAuthenticated = userStore.isAuthenticated; // updateToken cierra la sesión si el refresh no sirve
   if (canRetryWithNewToken(config)) {
     const renewed = await renewSessionOnce();
     if (renewed && userStore.token) {
@@ -37,14 +49,10 @@ async function retryWithRenewedSession(instance, error) {
       config.headers = { ...(config.headers || {}), Authorization: `Bearer ${userStore.token}` };
       return instance(config);
     }
-  }
-  // La sesión ya no se puede renovar (refresh vencido o inválido): avisar y llevar al login.
-  if (wasAuthenticated) {
+  } else if (userStore.isAuthenticated) {
+    // El token recién renovado tampoco sirve (o falló el logout): no hay sesión que conservar.
     userStore.logout();
-    showToast("warning", "Tu sesión expiró. Inicia sesión nuevamente.");
-    import("@/router")
-      .then(({ default: router }) => router.push({ name: "Login" }))
-      .catch(() => {});
+    notifySessionExpired();
   }
   return Promise.reject(error);
 }
@@ -93,13 +101,14 @@ export function setupInterceptors(instance) {
         return Promise.reject(error);
       }
 
-      // Las pantallas que muestran su propio mensaje (p. ej. anulaciones) evitan
-      // el toast genérico del interceptor y el duplicado de "code: ...".
       // Token vencido: renovar la sesión y reintentar (antes cerraba la sesión de inmediato).
       if (isExpiredTokenError(error)) {
+        if (isRefreshRequest(error.config)) return Promise.reject(error);
         return retryWithRenewedSession(instance, error);
       }
 
+      // Las pantallas que muestran su propio mensaje (p. ej. anulaciones) evitan
+      // el toast genérico del interceptor y el duplicado de "code: ...".
       if (error.config?.skipGlobalError) {
         return Promise.reject(error);
       }
