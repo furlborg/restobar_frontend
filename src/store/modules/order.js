@@ -136,7 +136,7 @@ export const useOrderStore = defineStore("order", {
       if (typeof existence !== "undefined") {
         existence.quantity++;
       } else {
-        // Tasa del negocio (con cambio programado); el IGV propio del producto ya no se usa.
+        // Tasa del negocio; el IGV propio del producto ya no se usa.
         const finalIgv = resolveIgvRate(settingsStore.businessSettings?.sale);
         let order = {
           product: product.id,
@@ -197,7 +197,7 @@ export const useOrderStore = defineStore("order", {
           deltaOrder.quantity = Number(deltaOrder.quantity || 0) + qtyToAdd;
           mergeIndications(deltaOrder);
         } else {
-          // Tasa del negocio (con cambio programado); el IGV propio del producto ya no se usa.
+          // Tasa del negocio; el IGV propio del producto ya no se usa.
           const finalIgv = resolveIgvRate(settingsStore.businessSettings?.sale);
           this.orders.push({
             product: productId,
@@ -237,7 +237,7 @@ export const useOrderStore = defineStore("order", {
         return;
       }
 
-      // Tasa del negocio (con cambio programado); el IGV propio del producto ya no se usa.
+      // Tasa del negocio; el IGV propio del producto ya no se usa.
       const finalIgv = resolveIgvRate(settingsStore.businessSettings?.sale);
       this.orders.push({
         product: productId,

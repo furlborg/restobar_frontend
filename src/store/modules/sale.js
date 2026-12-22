@@ -204,7 +204,7 @@ export const useSaleStore = defineStore("sale", {
       const settingsStore = useSettingsStore();
       const orderStore = useOrderStore();
       
-      // Siempre la tasa del negocio vigente hoy (Configuración avanzada, con cambio programado).
+      // Siempre la tasa del negocio vigente hoy (Configuración avanzada).
       // El IGV propio del producto ya no se usa: el backend recalcula igual cada línea al guardar.
       const rate = resolveIgvRate(settingsStore.businessSettings?.sale);
       detail.product_igv = rate;

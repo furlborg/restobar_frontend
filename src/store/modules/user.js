@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { refreshToken, logout, getActiveUsers } from "@/api/modules/users";
 import { releaseMyTableLocks } from "@/api/modules/tables";
+import { isRefreshRejected } from "@/utils/sessionRenewal";
 
 import useCookie from "vue-cookies";
 
@@ -217,7 +218,7 @@ export const useUserStore = defineStore("user", {
         })
         .catch((error) => {
           console.error(error);
-          if (error.response?.data?.code === "token_not_valid") {
+          if (isRefreshRejected(error)) {
             this.logout();
           }
         })
