@@ -298,7 +298,7 @@
                                         ">
                                         Cambiar mesa
                                     </n-button>
-                                    <n-button v-if="userStore.hasPermission('null_orders') || userStore.user.role === 'MOZO'" class="mb-1" type="error"
+                                    <n-button v-if="canCancelOrders && (userStore.hasPermission('null_orders') || userStore.user.role === 'MOZO')" class="mb-1" type="error"
                                         size="small" block secondary :disabled="table.status === '1'" @click="
                                             openOptions.splice(
                                                 openOptions.findIndex((i) => i === table.id),
@@ -382,6 +382,7 @@ import { getActiveLock, lockRemainingSeconds } from "@/utils/tableLock";
 import { useBusinessStore } from "@/store/modules/business";
 import PreviewDrawer from "@/views/Sale/components/PreviewDrawer";
 import CancelOrderModal from "@/components/Cancellation/CancelOrderModal.vue";
+import { useCancelOrders } from "@/composables/useCancelOrders";
 import { useTableLock } from "@/composables/useTableLock";
 import { useRouter, useRoute } from 'vue-router';
 import VoucherPrint from "@/hooks/PrintsTemplates/Voucher/Voucher";
@@ -401,6 +402,7 @@ const genericsStore = useGenericsStore();
 const tillStore = useTillStore();
 const tableStore = useTableStore();
 const userStore = useUserStore();
+const { canCancelOrders } = useCancelOrders();
 const businessStore = useBusinessStore();
 
 const tableLabelPosition = computed(() => {

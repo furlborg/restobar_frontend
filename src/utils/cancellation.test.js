@@ -11,6 +11,7 @@ import {
   buildStockCancelPayload,
   stockReasonError,
   buildRemoveDetailPayload,
+  canUserCancelOrders,
   cancelAuthMode,
   cancellationErrorMessage,
   credentialPayload,
@@ -279,4 +280,14 @@ test("stockReasonError: el motivo solo es obligatorio si Ajustes lo pide", () =>
   assert.equal(stockReasonError({ required_null_reason: false }, ""), null);
   assert.match(stockReasonError({ required_null_reason: true }, "  "), /motivo/);
   assert.equal(stockReasonError({ required_null_reason: true }, "cliente se fue"), null);
+});
+
+test("canUserCancelOrders: solo restringe a los mozos y solo con el ajuste apagado", () => {
+  const off = { waiters_can_cancel: false };
+  assert.equal(canUserCancelOrders({ role: "MOZO" }, off), false);
+  assert.equal(canUserCancelOrders({ role: "MOZO" }, { waiters_can_cancel: true }), true);
+  assert.equal(canUserCancelOrders({ role: "MOZO" }, {}), true);
+  assert.equal(canUserCancelOrders({ role: "MOZO" }, undefined), true);
+  assert.equal(canUserCancelOrders({ role: "CAJERO" }, off), true);
+  assert.equal(canUserCancelOrders({ role: "MOZO", is_owner: true }, off), true);
 });

@@ -2,6 +2,7 @@ import { h } from "vue";
 import { NButton, NTag, NPopover, NDropdown, NText, NSpace } from "naive-ui";
 import { renderIcon, lighten } from "@/utils";
 import { canVerifyCpe } from "@/utils/cpeVerification";
+import { canUserCancelOrders } from "@/utils/cancellation";
 import { useUserStore } from "@/store/modules/user";
 import { useSaleStore } from "@/store/modules/sale";
 import { useTillStore } from "@/store/modules/till";
@@ -1976,6 +1977,7 @@ export const createOrderColumns = ({
             renderIcon("md-print-round"),
           ),
           userStore.hasPermission("delete_order") &&
+            canUserCancelOrders(userStore.user, settingsStore.businessSettings?.order) &&
             h(
               NButton,
               {

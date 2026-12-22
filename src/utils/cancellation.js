@@ -15,6 +15,16 @@ export const MODE_WASTE = "waste";
 export const WASTE_NOTE_MIN = 10;
 
 export const PERMISSION_CANCEL_ORDER = "null_orders";
+export const ROLE_WAITER = "MOZO";
+
+/**
+ * Configuración avanzada (`order.waiters_can_cancel`): false impide que los mozos anulen platos o pedidos.
+ * Sin configurar se permite. El dueño y los superusuarios no se restringen (igual que el backend).
+ */
+export function canUserCancelOrders(user, orderSettings) {
+  if (orderSettings?.waiters_can_cancel !== false) return true;
+  return user?.role !== ROLE_WAITER || Boolean(user.is_superuser || user.is_owner);
+}
 
 // Modos de autorización de una anulación a stock (business_settings.sale).
 export const AUTH_MODE_USER_PASS = "user_pass";

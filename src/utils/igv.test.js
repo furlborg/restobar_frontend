@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeIgvRate, resolveIgvRate, FALLBACK_IGV_RATE } from "./igv.js";
+import { formatIgvPercentage, normalizeIgvRate, resolveIgvRate, FALLBACK_IGV_RATE } from "./igv.js";
 
 test("normalizeIgvRate acepta porcentaje o fracción", () => {
   assert.equal(normalizeIgvRate(15), 0.15);
@@ -19,4 +19,10 @@ test("resolveIgvRate usa la tasa configurada", () => {
 
 test("resolveIgvRate sin configuración usa el respaldo histórico", () => {
   assert.equal(resolveIgvRate(undefined), FALLBACK_IGV_RATE);
+});
+
+test("formatIgvPercentage no redondea la tasa del comprobante", () => {
+  assert.equal(formatIgvPercentage(18), "18");
+  assert.equal(formatIgvPercentage(0.105 * 100), "10.5");
+  assert.equal(formatIgvPercentage(10.25), "10.25");
 });

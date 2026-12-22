@@ -15,6 +15,11 @@ export function normalizeIgvRate(raw) {
   return Math.round(rate * 10000) / 10000;
 }
 
+// 10.5 -> "10.5", 18 -> "18", 10.25 -> "10.25" (hasta 2 decimales, sin ceros de más).
+export function formatIgvPercentage(percentage) {
+  return String(Math.round(Number(percentage) * 100) / 100);
+}
+
 // Tasa configurada en el bloque `sale` de la configuración (18 % si no hay una válida).
 export function resolveIgvRate(saleSettings) {
   const rate = normalizeIgvRate((saleSettings || {}).igv_tax);

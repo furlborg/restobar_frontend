@@ -108,7 +108,7 @@
                                         </td>
                                         <td class="order-price-col">S/. {{ formatPrice(menuSet.price * menuSet.quantity) }}</td>
                                         <td class="text-center">
-                                            <n-button v-if="!isPaymentRoute" class="btn-order-delete" text
+                                            <n-button v-if="!isPaymentRoute && canRemoveLine(menuSet)" class="btn-order-delete" text
                                                 @click.stop="handleRemoveMenuSet(menuIndex)">
                                                 <v-icon name="md-delete-round" />
                                             </n-button>
@@ -137,7 +137,7 @@
                                     </td>
                                     <td class="order-price-col">S/. {{ formatPrice(order.subTotal) }}</td>
                                     <td class="text-center">
-                                        <n-button v-if="!isPaymentRoute" class="btn-order-delete" text
+                                        <n-button v-if="!isPaymentRoute && canRemoveLine(order)" class="btn-order-delete" text
                                             @click.stop="handleRemoveProductLine(index)">
                                             <v-icon name="md-delete-round" />
                                         </n-button>
@@ -210,7 +210,7 @@
                                                     </td>
                                                     <td class="order-price-col">S/. {{ formatPrice(order.subTotal) }}</td>
                                                     <td class="text-center">
-                                                        <n-button v-if="!($route.name === 'TablePayment')" class="btn-order-delete" text
+                                                        <n-button v-if="!($route.name === 'TablePayment') && canRemoveLine(order)" class="btn-order-delete" text
                                                             @click.stop="handleRemoveOrderGlobal(order)">
                                                             <v-icon name="md-delete-round" />
                                                         </n-button>
@@ -240,7 +240,7 @@
                                                     </td>
                                                     <td class="order-price-col">S/. {{ formatPrice(order.subTotal) }}</td>
                                                     <td class="text-center">
-                                                        <n-button v-if="!($route.name === 'TablePayment')" class="btn-order-delete" text
+                                                        <n-button v-if="!($route.name === 'TablePayment') && canRemoveLine(order)" class="btn-order-delete" text
                                                             @click.stop="handleRemoveOrderGlobal(order)">
                                                             <v-icon name="md-delete-round" />
                                                         </n-button>
@@ -299,6 +299,7 @@ import { useProductStore } from "@/store/modules/product";
 import { useTableStore } from "@/store/modules/table";
 import { useOrderStore } from "@/store/modules/order";
 import { useSaleStore } from "@/store/modules/sale";
+import { useCancelOrders } from "@/composables/useCancelOrders";
 import { useSaleTotals } from "@/composables/useSaleTotals";
 import { useDebounce } from "@/composables/useDebounce";
 import { searchProductByName, searchProductPrice } from "@/api/modules/products";
@@ -338,6 +339,7 @@ const productStore = useProductStore();
 const orderStore = useOrderStore();
 const saleStore = useSaleStore();
 const { formattedTotals } = useSaleTotals();
+const { canRemoveLine } = useCancelOrders();
 
 
 
