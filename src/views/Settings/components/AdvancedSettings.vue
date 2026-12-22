@@ -830,6 +830,14 @@
 
                                         <div class="switch-row-item">
                                             <div class="switch-row-text">
+                                                <span class="switch-row-title">Permitir que los mozos anulen pedidos</span>
+                                                <span class="switch-row-desc">Dentro de la mesa (un plato) y fuera de ella (todo el pedido). Apagado, solo anulan los demás usuarios con permiso.</span>
+                                            </div>
+                                            <n-switch :disabled="!editMode" v-model:value="businessSettings.order.waiters_can_cancel" />
+                                        </div>
+
+                                        <div class="switch-row-item">
+                                            <div class="switch-row-text">
                                                 <span class="switch-row-title">Mostrar total monetario en pantalla de mesa</span>
                                                 <span class="switch-row-desc">Muestra el monto acumulado en la tarjeta de la mesa en tiempo real.</span>
                                             </div>
@@ -1670,6 +1678,7 @@ export default defineComponent({
                 order_customer_name: false,
                 pending_takeaway: false,
                 select_order_user: false,
+                waiters_can_cancel: true,
                 table_order_total: true,
                 required_null_reason: false,
                 print_category_on_order: false,
@@ -1853,6 +1862,7 @@ export default defineComponent({
             { key: "creditos", title: "Ventas a Crédito", tab: "ventas", tabName: "Ventas y Facturación", icon: "md-pointofsale-twotone", keywords: "credito cuenta cobrar cliente" },
             { key: "caja_arqueo", title: "Arqueo Obligatorio al Cerrar Caja", tab: "caja", tabName: "Gestión de Caja", icon: "bi-cash-stack", keywords: "caja arqueo ciego cierre efectivo" },
             { key: "mozos", title: "Autenticación de Mozos", tab: "pedidos", tabName: "Pedidos y Carta", icon: "md-dining-twotone", keywords: "mozo pin password responsable" },
+            { key: "mozos_anular", title: "Permitir que los mozos anulen pedidos", tab: "pedidos", tabName: "Pedidos y Carta", icon: "md-dining-twotone", keywords: "mozo anular eliminar cancelar plato pedido mesa permiso" },
             { key: "correos", title: "Correos para Cierre de Caja", tab: "reportes", tabName: "Reportes Automáticos", icon: "md-insertchart-outlined", keywords: "correo email reporte auto envio caja" },
             { key: "modulos_sidebar", title: "Encender / Apagar Módulos", tab: "modulos", tabName: "Módulos Activos", icon: "md-viewcarousel-twotone", keywords: "modulo sidebar menu kds combos kardex" },
             { key: "kds_cocina", title: "Pantalla KDS de Cocina", tab: "kds", tabName: "Cocina / KDS", icon: "md-kitchen-twotone", keywords: "kds cocina sonido timbre campana pantalla" },
