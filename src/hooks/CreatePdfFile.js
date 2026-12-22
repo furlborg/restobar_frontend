@@ -1,3 +1,4 @@
+import { printPdfDocument } from "@/utils/printPdfDocument";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { printPDFDoc } from "@/hooks/PrintPdf.js";
@@ -141,18 +142,7 @@ export const CreatePdfFile = async(props, format) => {
     });
 
     if ( props.show) {
-        doc.autoPrint();
-
-        const hiddFrame = document.createElement("iframe");
-        hiddFrame.style.position = "fixed";
-
-        hiddFrame.style.width = "1px";
-        hiddFrame.style.height = "1px";
-        hiddFrame.style.opacity = "0.01";
-        hiddFrame.src = doc.output("bloburl");
-        document.body.appendChild(hiddFrame);
-
-        return hiddFrame;
+        return printPdfDocument(doc);
     } else {
         if (props.auto)
             printPDFDoc(doc.output("datauristring").split(",")[1], formatDoc[1]);

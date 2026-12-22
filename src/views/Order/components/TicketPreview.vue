@@ -67,6 +67,7 @@
 </template>
 
 <script>
+import { printPdfDocument } from "@/utils/printPdfDocument";
 import { defineComponent, ref, computed, nextTick } from "vue";
 import DefaultTicket from "./ticket-presets/DefaultTicket";
 import TicketDelivery from "./ticket-presets/TicketDelivery";
@@ -532,14 +533,7 @@ export default defineComponent({
                                     });
                                     doc.html(ticket.$el.innerHTML, {
                                         callback: async function(doc) {
-                                            doc.autoPrint();
-                                            const hiddeFrame = document.createElement("iframe");
-                                            hiddeFrame.style.position = "fixed";
-                                            hiddeFrame.style.width = "1px";
-                                            hiddeFrame.style.height = "1px";
-                                            hiddeFrame.style.opacity = "0.01";
-                                            hiddeFrame.src = doc.output("bloburl");
-                                            document.body.appendChild(hiddeFrame);
+                                            printPdfDocument(doc);
                                         }
                                     });
                                 } else {
@@ -565,14 +559,7 @@ export default defineComponent({
                 });
                 doc.html(delivery.value.$el.innerHTML, {
                     callback: async function(doc) {
-                        doc.autoPrint();
-                        const hiddeFrame = document.createElement("iframe");
-                        hiddeFrame.style.position = "fixed";
-                        hiddeFrame.style.width = "1px";
-                        hiddeFrame.style.height = "1px";
-                        hiddeFrame.style.opacity = "0.01";
-                        hiddeFrame.src = doc.output("bloburl");
-                        document.body.appendChild(hiddeFrame);
+                        printPdfDocument(doc);
                     }
                 });
             } else {

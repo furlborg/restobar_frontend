@@ -143,27 +143,15 @@
 </template>
 
 <script>
-import format from "date-fns/format";
 import { defineComponent, ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { useMessage, useDialog } from "naive-ui";
-import { jsPDF } from "jspdf";
+import { useDialog } from "naive-ui";
 import TillApertureModal from "./components/TillApertureModal";
 import TillClosureModal from "./components/TillClosureModal";
 import { createTillColumns } from "@/utils/constants";
 import { isLetter, isNumber } from "@/utils";
-import {
-    getTills,
-    getTillsByPageNumber,
-    filterTills,
-    getTillReport,
-    getTillSaleReport,
-    getTillMethodsReport,
-    getSimpleTillReport,
-    getExcelReport,
-    getAreaKardexReport,
-    sendTillReport, getTillReportDetail
-} from "@/api/modules/tills";
+import { getTills, getTillsByPageNumber, filterTills } from "@/api/modules/tills";
+import { useTillReports } from "./composables/useTillReports";
 import { useTillStore } from "@/store/modules/till";
 import { useSettingsStore } from "@/store/modules/settings";
 import { useBusinessStore } from "@/store/modules/business";
@@ -176,13 +164,13 @@ export default defineComponent({
     TillClosureModal,
   },
   setup() {
-    const message = useMessage();
     const dialog = useDialog();
     const router = useRouter();
     const settingsStore = useSettingsStore();
     const businessStore = useBusinessStore();
     const userStore = useUserStore();
     const tillStore = useTillStore();
+    const { reportOptions, selectReport } = useTillReports();
     const isTableLoading = ref(false);
     const showApertureModal = ref(false);
     const showClosureModal = ref(false);
@@ -320,15 +308,6 @@ export default defineComponent({
       // loadProductsData()
     };
 
-    const downloadReport = (data, filename) => {
-      const url = window.URL.createObjectURL(new Blob([data]));
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-    };
-
     return {
       isNumber,
       isLetter,
@@ -357,185 +336,8 @@ export default defineComponent({
             },
           });
         },
-        makeTillReport(row) {
-          getTillReport(row.id)
-            .then((response) => {
-              const doc = new jsPDF({
-                format: [80, 297],
-              });
-              doc.html(response.data, {
-                html2canvas: { scale: "0.25" },
-                margin: [0, 2, 0, 2],
-                callback: function (doc) {
-                  /* doc.save(); */
-                  doc.autoPrint();
-                  const hiddeFrame = document.createElement("iframe");
-                  hiddeFrame.style.position = "fixed";
-                  hiddeFrame.style.width = "1px";
-                  hiddeFrame.style.height = "1px";
-                  hiddeFrame.style.opacity = "0.01";
-                  hiddeFrame.src = doc.output("bloburl");
-                  document.body.appendChild(hiddeFrame);
-                },
-              });
-            })
-            .catch((error) => {
-              console.error(error);
-            });
-        },
-        makeSimpleTillReport(row) {
-          getSimpleTillReport(row.id)
-            .then((response) => {
-              const doc = new jsPDF({
-                format: [80, 297],
-              });
-              doc.html(response.data, {
-                html2canvas: { scale: "0.25" },
-                margin: [0, 2, 0, 2],
-                callback: function (doc) {
-                  /* doc.save(); */
-                  doc.autoPrint();
-                  const hiddeFrame = document.createElement("iframe");
-                  hiddeFrame.style.position = "fixed";
-                  hiddeFrame.style.width = "1px";
-                  hiddeFrame.style.height = "1px";
-                  hiddeFrame.style.opacity = "0.01";
-                  hiddeFrame.src = doc.output("bloburl");
-                  document.body.appendChild(hiddeFrame);
-                },
-              });
-            })
-            .catch((error) => {
-              console.error(error);
-            });
-        },
-        makeSaleReport(row) {
-          getTillSaleReport(row.id)
-            .then((response) => {
-              const doc = new jsPDF({
-                format: [80, 297],
-              });
-              doc.html(response.data, {
-                html2canvas: { scale: "0.25" },
-                margin: [0, 2, 0, 2],
-                callback: function (doc) {
-                  /* doc.save(); */
-                  doc.autoPrint();
-                  const hiddeFrame = document.createElement("iframe");
-                  hiddeFrame.style.position = "fixed";
-                  hiddeFrame.style.width = "1px";
-                  hiddeFrame.style.height = "1px";
-                  hiddeFrame.style.opacity = "0.01";
-                  hiddeFrame.src = doc.output("bloburl");
-                  document.body.appendChild(hiddeFrame);
-                },
-              });
-            })
-            .catch((error) => {
-              console.error(error);
-            });
-        },
-        makeMethodsReport(row) {
-          getTillMethodsReport(row.id)
-            .then((response) => {
-              const doc = new jsPDF({
-                format: [80, 297],
-              });
-              doc.html(response.data, {
-                html2canvas: { scale: "0.25" },
-                margin: [0, 2, 0, 2],
-                callback: function (doc) {
-                  /* doc.save(); */
-                  doc.autoPrint();
-                  const hiddeFrame = document.createElement("iframe");
-                  hiddeFrame.style.position = "fixed";
-                  hiddeFrame.style.width = "1px";
-                  hiddeFrame.style.height = "1px";
-                  hiddeFrame.style.opacity = "0.01";
-                  hiddeFrame.src = doc.output("bloburl");
-                  document.body.appendChild(hiddeFrame);
-                },
-              });
-            })
-            .catch((error) => {
-              console.error(error);
-            });
-        },
-        makeAreaKardexReport(row) {
-          getAreaKardexReport(row.id)
-            .then((response) => {
-              const doc = new jsPDF({
-                format: [80, 297],
-              });
-              doc.html(response.data, {
-                html2canvas: { scale: "0.25" },
-                margin: [0, 2, 0, 2],
-                callback: function (doc) {
-                  /* doc.save(); */
-                  doc.autoPrint();
-                  const hiddeFrame = document.createElement("iframe");
-                  hiddeFrame.style.position = "fixed";
-                  hiddeFrame.style.width = "1px";
-                  hiddeFrame.style.height = "1px";
-                  hiddeFrame.style.opacity = "0.01";
-                  hiddeFrame.src = doc.output("bloburl");
-                  document.body.appendChild(hiddeFrame);
-                },
-              });
-            })
-            .catch((error) => {
-              console.error(error);
-            });
-        },
-        requestExcel(till, report, filename) {
-          const tillId = typeof till === "object" && till !== null ? till.id : till;
-          let tillDate = format(new Date(), "yyyy-MM-dd");
-          try {
-            if (till && typeof till === "object" && till.created) {
-              const created = till.created;
-              if (typeof created === "string") {
-                const match = created.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-                if (match) {
-                  const [, day, month, year] = match;
-                  tillDate = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-                } else {
-                  const parsed = new Date(created.replace(" ", "T"));
-                  if (!isNaN(parsed.getTime())) {
-                    tillDate = format(parsed, "yyyy-MM-dd");
-                  }
-                }
-              } else if (created instanceof Date && !isNaN(created.getTime())) {
-                tillDate = format(created, "yyyy-MM-dd");
-              }
-            }
-          } catch (err) {
-            console.error("Error formatting till date:", err);
-          }
-          message.loading("Generando reporte Excel...", { duration: 2000 });
-          getExcelReport(tillId, report)
-            .then((response) => {
-              downloadReport(
-                response.data,
-                `Reporte ${filename} Caja #${tillId} ${tillDate}.xlsx`
-              );
-              message.success("Descarga completada");
-            })
-            .catch((error) => {
-              console.error(error);
-              message.error("Error al descargar el reporte Excel");
-            });
-        },
-        sendReportMail(row) {
-          sendTillReport(row.id)
-            .then((response) => {
-              if (response.status === 204) {
-                message.success("Envío exitoso!");
-              }
-            })
-            .catch((error) => {
-              console.error(error);
-            });
-        },
+        reportOptions,
+        selectReport,
         closeTill(row) {
           if (tillStore.currentTillOrders) {
             dialog.warning({
@@ -553,28 +355,6 @@ export default defineComponent({
             showClosureModal.value = true;
           }
         },
-          makeTillReportDetail(row) {
-              getTillReportDetail(row.id).then((response) => {
-                  const doc = new jsPDF({
-                      format: [80, 1500]
-                  });
-                  doc.html(response.data, {
-                      html2canvas: { scale: "0.25" },
-                      margin: [0, 2, 0, 2],
-                      callback: function(doc) {
-                          /* doc.save(); */
-                          doc.autoPrint();
-                          const hiddeFrame = document.createElement("iframe");
-                          hiddeFrame.style.position = "fixed";
-                          hiddeFrame.style.width = "1px";
-                          hiddeFrame.style.height = "1px";
-                          hiddeFrame.style.opacity = "0.01";
-                          hiddeFrame.src = doc.output("bloburl");
-                          document.body.appendChild(hiddeFrame);
-                      }
-                  });
-              }).catch(() => message.error("Error al intentar imprimir reporte..."));
-          }
       }),
     };
   },

@@ -109,6 +109,11 @@ export async function getTillDetails() {
   return await http.get("till_details/");
 }
 
+/** Totales de la caja (JSON), con las mismas cifras que los reportes impresos. */
+export async function getTillTotals(id) {
+  return await http.get("till-payment-totals", { params: { till: id } });
+}
+
 export async function getTillReport(id) {
   return await http.get(`tills/${id}/till_report/`);
 }

@@ -143,7 +143,7 @@
           <TillOrders :till="till" />
         </n-tab-pane>
         <template #suffix>
-          <n-dropdown trigger="click" :options="reportOptions" @select="selectReport">
+          <n-dropdown trigger="click" :options="reportOptions" @select="(key) => selectReport(key, { id: till })">
             <n-button type="info" tertiary>
               Reportes
             </n-button>
@@ -157,11 +157,8 @@
 </template>
 
 <script>
-import jsPDF from "jspdf";
-import format from "date-fns/format";
 import { defineComponent, ref, onMounted, computed } from "vue";
 import { useRoute } from "vue-router";
-import { useMessage } from "naive-ui";
 import TillOrders from "./components/TillOrders";
 import TillSales from "./components/TillSales";
 import { isLetter, isNumber, isLetterOrNumber } from "@/utils";
@@ -169,17 +166,9 @@ import { createTillDetailsColumns } from "@/utils/constants";
 import { useTillStore } from "@/store/modules/till";
 import { useSaleStore } from "@/store/modules/sale";
 
-import {
-  getCurrentTillDetails,
-  filterTillDetails,
-  getTillReport,
-  getTillSaleReport,
-  getSimpleTillReport,
-  getExcelReport,
-  getAreaKardexReport,
-  sendTillReport, getTillReportDetail
-} from "@/api/modules/tills";
-import { useUserStore } from "@/store/modules/user";
+import { getCurrentTillDetails, filterTillDetails } from "@/api/modules/tills";
+import { useTillReports } from "./composables/useTillReports";
+import { useTillSummary } from "./composables/useTillSummary";
 
 export default defineComponent({
   name: "TillDetails",
@@ -190,9 +179,6 @@ export default defineComponent({
   setup() {
     const route = useRoute();
     const till = route.params.till;
-    const dateNow = ref(null);
-    const userStore = useUserStore();
-    const message = useMessage();
     const tillStore = useTillStore();
     const saleStore = useSaleStore();
     const showModal = ref(false);
@@ -213,29 +199,9 @@ export default defineComponent({
       pageSize: 20,
     });
 
-    const income = computed(() =>
-      movements.value
-        .filter((row) => !row?.status && tillStore.getConceptType(row?.concept) === "0")
-        .reduce((prevValue, row) => prevValue + Number(row?.amount), 0)
-    );
-
-    const outcome = computed(() =>
-      movements.value
-        .filter((row) => !row?.status && tillStore.getConceptType(row?.concept) === "1")
-        .reduce((prevValue, row) => prevValue + Number(row?.amount), 0)
-    );
-
-    const sells = computed(() => {
-      const sells_income = movements.value
-        .filter((row) => !row?.status && row?.concept === 3)
-        .reduce((prevValue, row) => prevValue + Number(row?.amount), 0);
-      const sells_outcome = movements.value
-        .filter((row) => !row?.status && row?.concept === 6)
-        .reduce((prevValue, row) => prevValue + Number(row?.amount), 0);
-      return sells_income - sells_outcome;
-    });
-
-    const total = computed(() => income.value - outcome.value);
+    const isFiltered = computed(() => Boolean(pagination.value.filterParams));
+    const { loadTotals, income, outcome, sells, total } = useTillSummary(till, movements, isFiltered);
+    const { reportOptions, selectReport } = useTillReports();
 
     const ConceptOptions = computed(() => {
       switch (filterParams.value.concept_type) {
@@ -289,7 +255,7 @@ export default defineComponent({
         payment_method: null,
       };
       pagination.value.filterParams = null;
-      await loadMovements();
+      await Promise.all([loadMovements(), loadTotals()]);
     };
 
     const conceptTypeOptions = [
@@ -303,356 +269,17 @@ export default defineComponent({
       },
     ];
 
-    onMounted(async () => {
-      await loadMovements();
-
-      const fetch = new Date();
-      const dd = fetch.getDate();
-      const mm = fetch.getMonth();
-      const yy = fetch.getFullYear();
-      const hh = fetch.getHours();
-      const ss = fetch.getMinutes();
-
-      dateNow.value = `${dd}/${mm + 1}/${yy} ${hh}:${ss}`;
-    });
+    onMounted(() => Promise.all([loadMovements(), loadTotals()]));
 
     const onCloseModal = () => {
       // idProduct.value = 0
     };
 
-    const makeTillReport = () => {
-      getTillReport(till)
-        .then((response) => {
-          const doc = new jsPDF({
-            format: [80, 297],
-          });
-          doc.html(response.data, {
-            html2canvas: { scale: "0.25" },
-            margin: [0, 2, 0, 2],
-            callback: function (doc) {
-              /* doc.save(); */
-              doc.autoPrint();
-              const hiddeFrame = document.createElement("iframe");
-              hiddeFrame.style.position = "fixed";
-              hiddeFrame.style.width = "1px";
-              hiddeFrame.style.height = "1px";
-              hiddeFrame.style.opacity = "0.01";
-              hiddeFrame.src = doc.output("bloburl");
-              document.body.appendChild(hiddeFrame);
-            },
-          });
-        })
-        .catch((error) => {
-          console.error(error);
-        });
-    };
-
-    const makeDetailedTillReport = () => {
-      getTillReportDetail(till)
-        .then((response) => {
-          const doc = new jsPDF({
-            format: [80, 1500],
-          });
-          doc.html(response.data, {
-            html2canvas: { scale: "0.25" },
-            margin: [0, 2, 0, 2],
-            callback: function (doc) {
-              /* doc.save(); */
-              doc.autoPrint();
-              const hiddeFrame = document.createElement("iframe");
-              hiddeFrame.style.position = "fixed";
-              hiddeFrame.style.width = "1px";
-              hiddeFrame.style.height = "1px";
-              hiddeFrame.style.opacity = "0.01";
-              hiddeFrame.src = doc.output("bloburl");
-              document.body.appendChild(hiddeFrame);
-            },
-          });
-        })
-        .catch((error) => {
-          console.error(error);
-        });
-    };
-
-
-    const makeSimpleTillReport = () => {
-      getSimpleTillReport(till)
-        .then((response) => {
-          const doc = new jsPDF({
-            format: [80, 297],
-          });
-          doc.html(response.data, {
-            html2canvas: { scale: "0.25" },
-            margin: [0, 2, 0, 2],
-            callback: function (doc) {
-              /* doc.save(); */
-              doc.autoPrint();
-              const hiddeFrame = document.createElement("iframe");
-              hiddeFrame.style.position = "fixed";
-              hiddeFrame.style.width = "1px";
-              hiddeFrame.style.height = "1px";
-              hiddeFrame.style.opacity = "0.01";
-              hiddeFrame.src = doc.output("bloburl");
-              document.body.appendChild(hiddeFrame);
-            },
-          });
-        })
-        .catch((error) => {
-          console.error(error);
-        });
-    };
-
-    const makeSaleReport = () => {
-      getTillSaleReport(till)
-        .then((response) => {
-          const doc = new jsPDF({
-            format: [80, 297],
-          });
-          doc.html(response.data, {
-            html2canvas: { scale: "0.25" },
-            margin: [0, 2, 0, 2],
-            callback: function (doc) {
-              /* doc.save(); */
-              doc.autoPrint();
-              const hiddeFrame = document.createElement("iframe");
-              hiddeFrame.style.position = "fixed";
-              hiddeFrame.style.width = "1px";
-              hiddeFrame.style.height = "1px";
-              hiddeFrame.style.opacity = "0.01";
-              hiddeFrame.src = doc.output("bloburl");
-              document.body.appendChild(hiddeFrame);
-            },
-          });
-        })
-        .catch((error) => {
-          console.error(error);
-        });
-    };
-
-    const makeAreaKardexReport = () => {
-      getAreaKardexReport(till)
-        .then((response) => {
-          const doc = new jsPDF({
-            format: [80, 297],
-          });
-          doc.html(response.data, {
-            html2canvas: { scale: "0.25" },
-            margin: [0, 2, 0, 2],
-            callback: function (doc) {
-              /* doc.save(); */
-              doc.autoPrint();
-              const hiddeFrame = document.createElement("iframe");
-              hiddeFrame.style.position = "fixed";
-              hiddeFrame.style.width = "1px";
-              hiddeFrame.style.height = "1px";
-              hiddeFrame.style.opacity = "0.01";
-              hiddeFrame.src = doc.output("bloburl");
-              document.body.appendChild(hiddeFrame);
-            },
-          });
-        })
-        .catch((error) => {
-          console.error(error);
-        });
-    };
-
-    const sendReportMail = async () => {
-      await sendTillReport(till)
-        .then((response) => {
-          if (response.status === 204) {
-            message.success("Envío exitoso!");
-          }
-        })
-        .catch((error) => {
-          console.error(error);
-        });
-    };
-
-    const reportOptions = [
-      {
-        label: "Imprimir",
-        key: 1,
-        disabled: !userStore.hasPermission("make_ticket_report"),
-        children: [
-          {
-            key: 11,
-            label: "Reporte de caja",
-          },
-          {
-            key: 12,
-            label: "Reporte simple de caja",
-          },
-          {
-            key: 17,
-            label: "Reporte detallado de caja",
-          },
-          {
-            key: 13,
-            label: "Reporte de ventas",
-          },
-          {
-            key: 14,
-            label: "Productos por Area",
-          },
-          {
-            key: 15,
-            label: "Reporte de anulación de productos",
-          },
-          {
-            key: 16,
-            label: "Reporte de anulación de productos",
-          },
-        ],
-      },
-      {
-        label: "Excel",
-        key: 2,
-        disabled: !userStore.hasPermission("make_excel_report"),
-        children: [
-          {
-            key: 21,
-            label: "Caja",
-            children: [
-              {
-                label: "Movimientos",
-                key: 211,
-              },
-              {
-                label: "Ingresos",
-                key: 212,
-              },
-              {
-                label: "Egresos",
-                key: 213,
-              },
-            ],
-          },
-          {
-            key: 22,
-            label: "Pedidos",
-            children: [
-              {
-                label: "General",
-                key: 221,
-              },
-              {
-                label: "Usuarios",
-                key: 222,
-              },
-            ],
-          },
-          {
-            label: "Ventas",
-            key: 23,
-            children: [
-              {
-                label: "Ventas",
-                key: 231,
-              },
-              {
-                label: "Productos",
-                key: 232,
-              },
-              {
-                label: "Categorías",
-                key: 233,
-              },
-            ],
-          },
-        ],
-      },
-      {
-        type: "divider",
-        key: "d1",
-      },
-      {
-        label: "Enviar al correo",
-        key: 3,
-      },
-    ];
-
-    const selectReport = (key) => {
-      switch (key) {
-        case 11:
-          makeTillReport();
-          break;
-        case 12:
-          makeSimpleTillReport();
-          break;
-        case 13:
-          makeSaleReport();
-          break;
-        case 17:
-          makeDetailedTillReport();
-          break;
-        case 14:
-          makeAreaKardexReport();
-          break;
-        case 211:
-          requestExcel("details", "Movimientos");
-          break;
-        case 212:
-          requestExcel("income", "Ingresos");
-          break;
-        case 213:
-          requestExcel("outcome", "Egresos");
-          break;
-        case 221:
-          requestExcel("orders", "Pedidos");
-          break;
-        case 222:
-          requestExcel("users_details", "Usuarios");
-          break;
-        case 231:
-          requestExcel("sales", "Ventas");
-          break;
-        case 232:
-          requestExcel("products", "Productos");
-          break;
-        case 233:
-          requestExcel("categories", "Categorías");
-          break;
-        case 3:
-          sendReportMail();
-          break;
-        default:
-          break;
-      }
-    };
-
     const onSuccess = async () => {
       showModal.value = false;
-      await loadMovements();
+      await Promise.all([loadMovements(), loadTotals()]);
       onCloseModal();
       // loadProductsData()
-    };
-
-    const downloadReport = (data, filename) => {
-      const url = window.URL?.['createObjectURL'](new Blob([data]));
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-    };
-
-    const requestExcel = async (report, filename) => {
-      message.loading("Generando reporte Excel...", { duration: 2000 });
-      await getExcelReport(till, report)
-        .then((response) => {
-          downloadReport(
-            response.data,
-            `Reporte ${filename} Caja #${till} ${format(
-              new Date(Date.now()),
-              "yyyy-MM-dd"
-            )}.xlsx`
-          );
-          message.success("Descarga completada");
-        })
-        .catch((error) => {
-          console.error(error);
-          message.error("Error al descargar el reporte Excel");
-        });
     };
 
     return {
@@ -678,9 +305,6 @@ export default defineComponent({
       ConceptOptions,
       performFilter,
       refreshTable,
-      makeTillReport,
-      makeSimpleTillReport,
-      makeSaleReport,
       reportOptions,
       selectReport,
       till,

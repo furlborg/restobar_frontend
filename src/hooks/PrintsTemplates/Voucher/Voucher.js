@@ -4,6 +4,7 @@ import { useSettingsStore } from "@/store/modules/settings";
 import { useTableStore } from "@/store/modules/table";
 import { freeAffectationLabel } from "@/utils/freeOperations";
 import { resolveIgvRate } from "@/utils/igv";
+import { paymentMethodName, paymentRows } from "@/utils/paymentMethods";
 
 import { useSaleStore } from "@/store/modules/sale";
 
@@ -14,6 +15,17 @@ const saleStore = useSaleStore();
 const tableStore = useTableStore();
 
 const settingsStore = useSettingsStore();
+
+/** Pagos de la venta y nombre de su método ("MÚLTIPLE" si se pagó con más de uno). */
+const getSalePayments = (data) => {
+  const describe = (id) => saleStore.getPaymentMethodDescription(id);
+  const payments = paymentRows(data.payments, describe);
+  const isMultiple = payments.length > 1;
+  const method = isMultiple
+    ? "MÚLTIPLE"
+    : payments[0]?.name || paymentMethodName({ payment_method: data.payment_method }, describe);
+  return { payments, isMultiple, method };
+};
 
 const dateNow = formatter(new Date(Date.now()), "dd/MM/yyyy HH:mm:ss");
 
@@ -67,14 +79,15 @@ const VoucherPrint = (props) => {
     const downPayment = isCredit
       ? Math.min(Math.max(Number(props.data.given_amount) || 0, 0), totalSale)
       : 0;
-    // Contado: efectivo recibido y vuelto. Crédito: anticipo (si lo hubo) y saldo pendiente.
+    const { isMultiple, method } = getSalePayments(props.data);
+    // Contado: monto recibido con su método y vuelto (el pago mixto se detalla en "TIPO DE PAGO"). Crédito: anticipo (si lo hubo) y saldo pendiente.
     const paymentTotals = isCredit
       ? {
           ANTICIPO: downPayment.toFixed("2"),
           "SALDO PENDIENTE": (totalSale - downPayment).toFixed("2"),
         }
       : {
-          EFECTIVO: props.data.given_amount,
+          ...(isMultiple ? {} : { [method || "EFECTIVO"]: props.data.given_amount }),
           VUELTO: props.changing
             ? Number(props.changing).toFixed("2")
             : parseFloat(props.data.given_amount - totalSale).toFixed("2"),
@@ -642,10 +655,10 @@ const VoucherPrint = (props) => {
       cont: props.data.username,
     });
     
-    const creditWithoutDownPayment =
-      Number(props.data.payment_condition) === 2 && !(Number(props.data.given_amount) > 0);
+    const isCredit = Number(props.data.payment_condition) === 2;
+    const creditWithoutDownPayment = isCredit && !(Number(props.data.given_amount) > 0);
 
-    if (Number(props.data.payment_condition) === 2) {
+    if (isCredit) {
       paymentInfo.push({
         tittle: "CONDICION",
         twoPoints: ":",
@@ -653,41 +666,27 @@ const VoucherPrint = (props) => {
       });
     }
 
+    const { payments, isMultiple, method } = getSalePayments(props.data);
+
     // Un crédito sin anticipo aún no se pagó: no se imprime método de pago
-    if (creditWithoutDownPayment) {
-      // sin método de pago
-    } else if (props.data.payments && Array.isArray(props.data.payments) && props.data.payments.length > 0) {
-      // Si hay pagos múltiples, mostrarlos todos
+    if (!creditWithoutDownPayment) {
       paymentInfo.push({
         tittle: "TIPO DE PAGO",
         twoPoints: ":",
-        cont: "MÚLTIPLE",
+        cont: method,
       });
-      
-      // Agregar cada método de pago con su monto
-      props.data.payments.forEach((payment) => {
-        // payment_method puede venir como string directo o dentro de payment_method_name
-        const methodName = payment.payment_method || payment.payment_method_name || 'N/A';
-        paymentInfo.push({
-          tittle: `  ${methodName}`,
-          twoPoints: ":",
-          cont: `S/. ${Number(payment.amount).toFixed(2)}`,
+      // En un crédito se detalla también el pago único: es el anticipo, no el total.
+      if (isMultiple || isCredit) {
+        payments.forEach(({ name, amount }) => {
+          paymentInfo.push({
+            tittle: `  ${name || "OTRO"}`,
+            twoPoints: ":",
+            cont: `S/. ${amount.toFixed(2)}`,
+          });
         });
-      });
-    } else {
-      // Pago único
-      paymentInfo.push({
-        tittle: "TIPO DE PAGO",
-        twoPoints: ":",
-        cont:
-          typeof props.data.payment_method === "string"
-            ? props.data.payment_method
-            : saleStore.getPaymentMethodDescription(
-                props.data.payment_method
-              ),
-      });
+      }
     }
-    
+
     structure.push({
       line: true,
       fontSize:
