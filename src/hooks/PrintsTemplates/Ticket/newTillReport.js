@@ -1,3 +1,4 @@
+import { printPdfDocument } from "@/utils/printPdfDocument";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { ref } from "vue";
@@ -30,7 +31,7 @@ export const generateDynamicCajaReport = async(dataTill) => {
     let currentY = 3;
 
     doc.setFontSize(10);
-    let nameBusinessSplitText = doc.splitTextToSize(business.value.commercial_name || "", 75);
+    let nameBusinessSplitText = doc.splitTextToSize(business.value.commercial_name || "", 60);
     for (let i = 0; i < nameBusinessSplitText.length; i++) {
         doc.text(nameBusinessSplitText[i], x + 15, currentY + 2);
         currentY += 5;
@@ -38,10 +39,10 @@ export const generateDynamicCajaReport = async(dataTill) => {
     currentY += 1;
 
     doc.setFontSize(10);
-    let addressSplitText = doc.splitTextToSize(business.value.fiscal_address || "", 75);
+    let addressSplitText = doc.splitTextToSize(business.value.fiscal_address || "", 68);
     for (let i = 0; i < addressSplitText.length; i++) {
         doc.text(addressSplitText[i], x + 7, currentY + 2);
-        currentY += 3;
+        currentY += 4;
     }
     currentY += 3;
 
@@ -81,7 +82,7 @@ export const generateDynamicCajaReport = async(dataTill) => {
 
     const methodPagoBody = Object.entries(dataTill?.["metodo_pago"] ?? {}).map(([ key, value ]) => ({
         name: key,
-        amount: value
+        amount: safe(value)
     }));
 
     const totalMethodPago = methodPagoBody.reduce((acc, row) => acc + parseFloat(row.amount), 0);
@@ -114,14 +115,17 @@ export const generateDynamicCajaReport = async(dataTill) => {
     sectionTitle("Resumen Efectivo", currentY);
     currentY += 3;
 
+    // Efectivo esperado = apertura + ventas en efectivo + otros ingresos - egresos (igual que el reporte detallado).
+    const apertura = parseFloat(dataTill?.["resumen_efectivo"]?.["apertura"] ?? 0);
     const ventas = parseFloat(dataTill?.["resumen_efectivo"]?.["ventas"] ?? 0);
     const otros = parseFloat(dataTill?.["resumen_efectivo"]?.["otros_ingresos"] ?? 0);
     const egresos = parseFloat(dataTill?.["resumen_efectivo"]?.["egresos"] ?? 0);
-    const totalResumen = ventas + otros - egresos;
+    const totalResumen = apertura + ventas + otros - egresos;
 
     autoTable(doc, {
         body: [
-            [ { content: "VENTAS" }, { content: safe(ventas) } ],
+            [ { content: "APERTURA" }, { content: safe(apertura) } ],
+            [ { content: "(+) VENTAS" }, { content: safe(ventas) } ],
             [ { content: "(+) OTROS INGRESOS" }, { content: safe(otros) } ],
             [ { content: "(-) EGRESOS" }, { content: safe(egresos) } ],
             [ { content: "----------------------------" }, { content: "-------------" } ],
@@ -151,8 +155,9 @@ export const generateDynamicCajaReport = async(dataTill) => {
     const ingresoOpen = parseFloat(dataTill?.["resumen_ingresos"]?.["open_till"] ?? 0);
     const ingresoVentas = parseFloat(dataTill?.["resumen_ingresos"]?.["ventas"] ?? 0);
     const ingresoOtros = parseFloat(dataTill?.["resumen_ingresos"]?.["otros_ingresos"] ?? 0);
-    const totalOtrosIngresos = ingresoOpen - ingresoOtros;
-    const totalIngresos = ingresoOpen + ingresoVentas + totalOtrosIngresos;
+    // Antes "otros ingresos" se calculaba como apertura - otros y salía con el signo al revés.
+    const totalOtrosIngresos = ingresoOtros;
+    const totalIngresos = ingresoOpen + ingresoVentas + ingresoOtros;
 
     autoTable(doc, {
         startY: currentY,
@@ -320,7 +325,7 @@ export const generateDynamicCajaReport = async(dataTill) => {
     autoTable(doc, {
         body: [ anulaciones ].map(e => ({
             amount: safe(e?.amount),
-            cantity: safe(e?.cantity),
+            cantity: e?.cantity ?? 0,
             concept: e?.["concept"] ?? "Sin descripción"
         })),
         bodyStyles: { cellPadding: { horizontal: 1, vertical: 0.1 } },
@@ -386,12 +391,5 @@ export const generateDynamicCajaReport = async(dataTill) => {
         currentY += 4;
     }
 
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed";
-    doc.autoPrint();
-    iframe.style.width = "1px";
-    iframe.style.height = "1px";
-    iframe.style.opacity = "0.01";
-    iframe.src = doc.output("bloburl");
-    document.body.appendChild(iframe);
+    printPdfDocument(doc);
 };
