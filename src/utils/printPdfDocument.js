@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import { createDiscreteApi } from "naive-ui";
+import { sheetHeight } from "./ticketSheet";
 
 const { message, dialog } = createDiscreteApi(["message", "dialog"]);
 
@@ -11,6 +12,8 @@ const FRAME_TTL_MS = 60_000;
 // fallaba desde la segunda impresión en Chrome/Brave: el diálogo se cerraba solo o salía
 // "Error al imprimir vista previa".
 const VIEWER_READY_MS = 1000;
+// Los tickets HTML miden 310 px de ancho: a esta escala entran en los 80 mm del papel.
+const MM_PER_PX = 0.25;
 
 /**
  * Pide al usuario abrir el PDF desde un botón: el clic permite abrir la pestaña
@@ -77,12 +80,26 @@ export function printPdfDocument(doc) {
   return frame;
 }
 
-/** Imprime un reporte HTML del backend como ticket de 80 mm. */
-export function printTicketReport(html, { height = 297 } = {}) {
-  const doc = new jsPDF({ format: [80, height] });
+/** Alto que ocupa el ticket, en píxeles. Se mide aparte (shadow DOM) para que sus estilos no toquen la página. */
+function measureHtml(html) {
+  const host = document.createElement("div");
+  host.style.cssText = "position:absolute;left:-10000px;top:0";
+  host.attachShadow({ mode: "open" }).innerHTML = html;
+  document.body.appendChild(host);
+  const height = host.getBoundingClientRect().height;
+  host.remove();
+  return height;
+}
+
+/**
+ * Imprime un reporte HTML del backend como ticket de 80 mm, en una sola hoja del largo del contenido.
+ * Con hojas de 297 mm, las filas que caían en el salto salían cortadas.
+ */
+export function printTicketReport(html) {
+  const doc = new jsPDF({ format: [80, sheetHeight(measureHtml(html) * MM_PER_PX)] });
   return Promise.resolve(
     doc.html(html, {
-      html2canvas: { scale: "0.25" },
+      html2canvas: { scale: MM_PER_PX },
       margin: [0, 2, 0, 2],
       callback: (pdf) => printPdfDocument(pdf),
     })

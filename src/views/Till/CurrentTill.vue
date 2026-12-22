@@ -148,6 +148,7 @@ import {
   nullifyDetail,
 } from "@/api/modules/tills";
 import { useUserStore } from "../../store/modules/user";
+import { useTillSummary } from "./composables/useTillSummary";
 
 export default defineComponent({
   name: "CurrentTill",
@@ -184,29 +185,12 @@ export default defineComponent({
       pageSize: 20,
     });
 
-    const income = computed(() =>
-      movements.value
-        .filter((row) => !row.status && tillStore.getConceptType(row.concept) === "0")
-        .reduce((prevValue, row) => prevValue + Number(row.amount), 0),
+    const isFiltered = computed(() => Boolean(pagination.value.filterParams));
+    const { loadTotals, income, outcome, sells, total } = useTillSummary(
+      () => tillStore.currentTillID,
+      movements,
+      isFiltered,
     );
-
-    const outcome = computed(() =>
-      movements.value
-        .filter((row) => !row.status && tillStore.getConceptType(row.concept) === "1")
-        .reduce((prevValue, row) => prevValue + Number(row.amount), 0),
-    );
-
-    const sells = computed(() => {
-      const sells_income = movements.value
-        .filter((row) => !row.status && row.concept === 3)
-        .reduce((prevValue, row) => prevValue + Number(row.amount), 0);
-      const sells_outcome = movements.value
-        .filter((row) => !row.status && row.concept === 6)
-        .reduce((prevValue, row) => prevValue + Number(row.amount), 0);
-      return sells_income - sells_outcome;
-    });
-
-    const total = computed(() => income.value - outcome.value);
 
     const ConceptOptions = computed(() => {
       switch (filterParams.value.concept_type) {
@@ -221,6 +205,7 @@ export default defineComponent({
 
     const loadMovements = async () => {
       isLoading.value = true;
+      loadTotals();
       await getCurrentTillDetails(tillStore.currentTillID)
         .then((response) => {
           if (response.status === 200) {

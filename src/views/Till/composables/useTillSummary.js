@@ -1,4 +1,4 @@
-import { computed, ref } from "vue";
+import { computed, ref, toValue } from "vue";
 import { getTillTotals } from "@/api/modules/tills";
 import { useTillStore } from "@/store/modules/till";
 
@@ -9,6 +9,7 @@ const sumAmounts = (rows) => rows.reduce((total, row) => total + Number(row.amou
 /**
  * Tarjetas de ingresos, egresos, ventas y total de una caja.
  *
+ * `tillId` puede ser el id o una función que lo devuelva (la caja actual cambia al abrir y cerrar).
  * Sin filtros usa las cifras del backend, las mismas de los reportes. Con filtros suma las filas visibles.
  */
 export function useTillSummary(tillId, movements, isFiltered) {
@@ -17,7 +18,7 @@ export function useTillSummary(tillId, movements, isFiltered) {
 
   const loadTotals = async () => {
     try {
-      totals.value = (await getTillTotals(tillId)).data;
+      totals.value = (await getTillTotals(toValue(tillId))).data;
     } catch (error) {
       console.error(error);
       totals.value = null;
