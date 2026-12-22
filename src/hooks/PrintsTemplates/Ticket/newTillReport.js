@@ -1,4 +1,5 @@
 import { printPdfDocument } from "@/utils/printPdfDocument";
+import { trimSheet } from "@/utils/ticketSheet";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { ref } from "vue";
@@ -391,5 +392,6 @@ export const generateDynamicCajaReport = async(dataTill) => {
         currentY += 4;
     }
 
+    trimSheet(doc, currentY);
     printPdfDocument(doc);
 };

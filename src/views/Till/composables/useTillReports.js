@@ -17,17 +17,15 @@ import { printTicketReport, showReportError } from "@/utils/printPdfDocument";
 import { tillExcelName } from "@/utils/tillReportName";
 import { buildTillReportOptions, EMAIL_KEY, EXCEL_PREFIX, findExcelReport } from "../tillReportMenu";
 
-const DETAILED_HEIGHT_MM = 1500;
-
-const printHtml = (request, options) => async (id) => {
+const printHtml = (request) => async (id) => {
   const { data } = await request(id);
-  await printTicketReport(data, options);
+  await printTicketReport(data);
 };
 
 const TICKET_PRINTERS = {
   till: printHtml(getTillReport),
   simple: printHtml(getSimpleTillReport),
-  detailed: printHtml(getTillReportDetail, { height: DETAILED_HEIGHT_MM }),
+  detailed: printHtml(getTillReportDetail),
   sales: printHtml(getTillSaleReport),
   methods: printHtml(getTillMethodsReport),
   areas: printHtml(getAreaKardexReport),
