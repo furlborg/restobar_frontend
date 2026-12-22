@@ -1336,7 +1336,11 @@
                                     </n-button>
                                 </div>
 
-                                <n-text depth="3" class="fs-7 d-block mb-1">Vista previa (con datos de ejemplo):</n-text>
+                                <n-text depth="3" class="fs-7 d-block mb-1">
+                                    {{ isWhatsappMessageEmpty
+                                        ? 'El mensaje está vacío: si guardas así, se enviará el predeterminado:'
+                                        : 'Vista previa (con datos de ejemplo):' }}
+                                </n-text>
                                 <div class="whatsapp-message-preview">{{ whatsappMessagePreview }}</div>
                             </n-card>
                         </div>
@@ -1995,15 +1999,17 @@ export default defineComponent({
         const showWhatsAppModal = ref(false);
         const loadingLogout = ref(false);
 
-        // Mensaje del comprobante por WhatsApp (sale.whatsapp_message). Vacío o ausente = predeterminado.
+        // Mensaje del comprobante por WhatsApp (sale.whatsapp_message). Al editar se respeta el cuadro
+        // vacío (para escribir uno nuevo desde cero); si se guarda vacío, el backend pone el predeterminado.
         const whatsappMessageInput = ref(null);
         const whatsappMessageTouched = ref(false); // el usuario ya puso el cursor en el cuadro
         const whatsappMessage = computed({
-            get: () => businessSettings.value.sale?.whatsapp_message || DEFAULT_WHATSAPP_MESSAGE,
+            get: () => businessSettings.value.sale?.whatsapp_message ?? DEFAULT_WHATSAPP_MESSAGE,
             set: (value) => {
                 if (businessSettings.value.sale) businessSettings.value.sale.whatsapp_message = value;
             },
         });
+        const isWhatsappMessageEmpty = computed(() => !whatsappMessage.value.trim());
         const whatsappMessageFields = WHATSAPP_MESSAGE_FIELDS;
         const whatsappMessagePreview = computed(() => whatsappMessageExample(whatsappMessage.value));
         // Inserta {dato} donde está el cursor (o al final si el cuadro no tiene foco).
@@ -2109,6 +2115,7 @@ export default defineComponent({
             whatsappMessageInput,
             whatsappMessageTouched,
             whatsappMessageFields,
+            isWhatsappMessageEmpty,
             whatsappMessagePreview,
             insertWhatsappField,
             resetWhatsappMessage,
