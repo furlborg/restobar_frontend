@@ -9,8 +9,6 @@ import { useGenericsStore } from "@/store/modules/generics";
 import { useSettingsStore } from "@/store/modules/settings";
 import { useTableStore } from "@/store/modules/table";
 import { parse, differenceInDays } from "date-fns";
-import { generateDynamicCajaReport } from "@/hooks/PrintsTemplates/Ticket/newTillReport";
-import { http } from "@/api";
 
 const userStore = useUserStore();
 
@@ -466,15 +464,9 @@ export const createUserColumns = ({ editUser, deleteUser, changePassword }) => {
 
 export const createTillColumns = ({
   viewDetails,
-  makeTillReport,
-  makeSimpleTillReport,
-  makeSaleReport,
-  makeMethodsReport,
-  makeAreaKardexReport,
-  requestExcel,
-  sendReportMail,
+  reportOptions,
+  selectReport,
   closeTill,
-  makeTillReportDetail,
 }) => {
   return [
     /* {
@@ -593,166 +585,8 @@ export const createTillColumns = ({
               NDropdown,
               {
                 trigger: "click",
-                options: [
-                  {
-                    label: "Imprimir",
-                    key: 1,
-                    disabled: !userStore.hasPermission("make_ticket_report"),
-                    children: [
-                      {
-                        key: 11,
-                        label: "Reporte de caja",
-                      },
-                      {
-                        key: 17,
-                        label: "Nuevo Reporte de caja",
-                      },
-                      {
-                        key: 12,
-                        label: "Reporte simple de caja",
-                      },
-                      {
-                        key: 16,
-                        label: "Reporte detallado de caja",
-                      },
-                      {
-                        key: 13,
-                        label: "Reporte de ventas",
-                      },
-                      {
-                        key: 14,
-                        label: "Reporte por método de pago",
-                      },
-                      {
-                        key: 15,
-                        label: "Productos por Area",
-                      },
-                    ],
-                  },
-                  {
-                    label: "Excel",
-                    key: 2,
-                    disabled: !userStore.hasPermission("make_excel_report"),
-                    children: [
-                      {
-                        key: 21,
-                        label: "Caja",
-                        children: [
-                          {
-                            label: "Movimientos",
-                            key: 211,
-                          },
-                          {
-                            label: "Ingresos",
-                            key: 212,
-                          },
-                          {
-                            label: "Egresos",
-                            key: 213,
-                          },
-                        ],
-                      },
-                      {
-                        key: 22,
-                        label: "Pedidos",
-                        children: [
-                          {
-                            label: "General",
-                            key: 221,
-                          },
-                          {
-                            label: "Usuarios",
-                            key: 222,
-                          },
-                        ],
-                      },
-                      {
-                        label: "Ventas",
-                        key: 23,
-                        children: [
-                          {
-                            label: "Ventas",
-                            key: 231,
-                          },
-                          {
-                            label: "Productos",
-                            key: 232,
-                          },
-                          {
-                            label: "Categorías",
-                            key: 233,
-                          },
-                        ],
-                      },
-                    ],
-                  },
-                  {
-                    type: "divider",
-                    key: "d1",
-                  },
-                  {
-                    label: "Enviar al correo",
-                    key: 3,
-                  },
-                ],
-                onSelect: async (key) => {
-                  switch (key) {
-                    case 11:
-                      makeTillReport(row);
-                      break;
-                    case 17:
-                      // eslint-disable-next-line no-case-declarations
-                      const response = await http.get("till-payment-totals", {
-                        params: { till: row?.id },
-                      });
-                      await generateDynamicCajaReport(response.data);
-                      break;
-                    case 12:
-                      makeSimpleTillReport(row);
-                      break;
-                    case 13:
-                      makeSaleReport(row);
-                      break;
-                    case 14:
-                      makeMethodsReport(row);
-                      break;
-                    case 15:
-                      makeAreaKardexReport(row);
-                      break;
-                    case 16:
-                      makeTillReportDetail(row);
-                      break;
-                    case 211:
-                      requestExcel(row, "details", "Movimientos");
-                      break;
-                    case 212:
-                      requestExcel(row, "income", "Ingresos");
-                      break;
-                    case 213:
-                      requestExcel(row, "outcome", "Egresos");
-                      break;
-                    case 221:
-                      requestExcel(row, "orders", "Pedidos");
-                      break;
-                    case 222:
-                      requestExcel(row, "users_details", "Usuarios");
-                      break;
-                    case 231:
-                      requestExcel(row, "sales", "Ventas");
-                      break;
-                    case 232:
-                      requestExcel(row, "products", "Productos");
-                      break;
-                    case 233:
-                      requestExcel(row, "categories", "Categorías");
-                      break;
-                    case 3:
-                      sendReportMail(row);
-                      break;
-                    default:
-                      break;
-                  }
-                },
+                options: reportOptions.value,
+                onSelect: (key) => selectReport(key, row),
               },
               {
                 default: () =>

@@ -1,3 +1,4 @@
+import { printPdfDocument } from "@/utils/printPdfDocument";
 import jspdf from "jspdf";
 
 
@@ -88,14 +89,5 @@ export const generatePrint = (objSunat, structure, addImages) => {
     });
   });
 
-  doc.autoPrint();
-
-  const hiddFrame = document.createElement("iframe");
-  hiddFrame.style.position = "fixed";
-
-  hiddFrame.style.width = "1px";
-  hiddFrame.style.height = "1px";
-  hiddFrame.style.opacity = "0.01";
-  hiddFrame.src = doc.output("bloburl");
-  document.body.appendChild(hiddFrame);
+  printPdfDocument(doc);
 };

@@ -30,6 +30,7 @@
 </template>
 
 <script>
+import { printPdfDocument } from "@/utils/printPdfDocument";
 import { defineComponent, ref } from "vue";
 import { jsPDF } from "jspdf";
 import { useSettingsStore } from "@/store/modules/settings";
@@ -87,14 +88,7 @@ export default defineComponent({
             );
           } else {
             if (settingsStore.business_settings.printer.native_printing) {
-              doc.autoPrint();
-              const hiddFrame = document.createElement("iframe");
-              hiddFrame.style.position = "fixed";
-              hiddFrame.style.width = "1px";
-              hiddFrame.style.height = "1px";
-              hiddFrame.style.opacity = "0.01";
-              hiddFrame.src = doc.output("bloburl");
-              document.body.appendChild(hiddFrame);
+              printPdfDocument(doc);
             } else {
               await printerStore.printTicket(
                 doc,
