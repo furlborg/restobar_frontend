@@ -422,6 +422,7 @@ const performUpdateOrderStatus = async () => {
         }
     }).catch((error) => {
         console.error(error);
+        message.error(error.response?.data?.error || "No se pudo cobrar el pedido. Inténtalo de nuevo.");
 
     }).finally(() => {
         pagination.value.onChange(pagination.value.page);
