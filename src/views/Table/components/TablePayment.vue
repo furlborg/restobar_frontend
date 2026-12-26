@@ -523,8 +523,8 @@ import { useSaleTotals } from "@/composables/useSaleTotals";
 import { useFreeSaleAuthorization } from "@/composables/useFreeSaleAuthorization";
 import { round2 } from "@/utils/money";
 import FreeAuthModal from "@/components/FreeOperation/FreeAuthModal.vue";
-import { isFreeAffectation, isTaxedFreeAffectation, calculateTaxedFreeAmounts } from "@/utils/freeOperations";
-import { resolveIgvRate } from "@/utils/igv";
+import { isFreeAffectation, isTaxedFreeAffectation } from "@/utils/freeOperations";
+import { resolveIgvRate, sumTaxedLines } from "@/utils/igv";
 
 const router = useRouter();
 const route = useRoute();
@@ -626,9 +626,9 @@ const totalsFromToSale = computed(() => {
   const toSale = saleStore.toSale || [];
   const menuSets = saleStore.salePayload?.sale_product_sets || [];
 
-  const taxed = toSale
-    .filter((d) => Number(d.product_affectation) === 10)
-    .reduce((acc, d) => acc + (Number(d.price_sale || 0) - Number(d.igv_tax || 0)) * Number(d.quantity || 0), 0);
+  const igvRate = resolveIgvRate(settingsStore.businessSettings?.sale);
+
+  const { base: taxed, igv } = sumTaxedLines(toSale, igvRate);
 
   const exemptProducts = toSale
     .filter((d) => Number(d.product_affectation) === 20)
@@ -639,35 +639,17 @@ const totalsFromToSale = computed(() => {
     0
   );
 
-  const free = toSale
-    .filter((d) => isFreeAffectation(d.product_affectation))
-    .reduce((acc, d) => {
-      const qty = Number(d.quantity || 0);
-      if (isTaxedFreeAffectation(d.product_affectation)) {
-        const base = d.price_base != null ? Number(d.price_base) : calculateTaxedFreeAmounts(d.price_sale, resolveIgvRate(settingsStore.businessSettings?.sale)).priceBase;
-        return acc + base * qty;
-      }
-      return acc + Number(d.price_sale || 0) * qty;
-    }, 0);
-
-  const free_igv = toSale
-    .filter((d) => isTaxedFreeAffectation(d.product_affectation))
-    .reduce((acc, d) => {
-      const qty = Number(d.quantity || 0);
-      const igv = d.igv_tax != null ? Number(d.igv_tax) : calculateTaxedFreeAmounts(d.price_sale, resolveIgvRate(settingsStore.businessSettings?.sale)).igvTax;
-      return acc + igv * qty;
-    }, 0);
-
-  // Solo IGV cobrado de productos gravados (10)
-  const igv = toSale
-    .filter((d) => Number(d.product_affectation) === 10)
-    .reduce((acc, d) => acc + Number(d.igv_tax || 0) * Number(d.quantity || 0), 0);
+  // Gratuitas: 11-16 a valor sin IGV (su IGV es referencial, no se cobra) y 21 a precio.
+  const taxedFree = sumTaxedLines(toSale, igvRate, (d) => isTaxedFreeAffectation(d.product_affectation));
+  const free = taxedFree.base + toSale
+    .filter((d) => isFreeAffectation(d.product_affectation) && !isTaxedFreeAffectation(d.product_affectation))
+    .reduce((acc, d) => acc + Number(d.price_sale || 0) * Number(d.quantity || 0), 0);
 
   return {
     taxed: round2(taxed),
     exempt: round2(exemptProducts + menuSum),
     free: round2(free),
-    free_igv: round2(free_igv),
+    free_igv: round2(taxedFree.igv),
     igv: round2(igv),
   };
 });

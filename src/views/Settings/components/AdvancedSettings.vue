@@ -454,14 +454,18 @@
 
                                         <n-form-item-gi label="Afectación IGV por Defecto">
                                             <n-select v-model:value="businessSettings.sale.default_affectation" :options="productStore.affectationsOptions" size="large" />
-                                            <template #feedback>Gravado, exonerado o inafecto.</template>
+                                            <template #feedback>Gravado o exonerado.</template>
                                         </n-form-item-gi>
 
-                                        <n-form-item-gi label="Tasa de IGV (%)">
+                                        <n-form-item-gi label="Tasa de IGV (%)" :validation-status="current_igv_tax === 0 ? 'warning' : undefined">
                                             <n-input-number v-model:value="current_igv_tax" :min="0" :max="30" :step="0.5" :precision="2" placeholder="10.5" size="large" style="width: 100%">
                                                 <template #suffix>%</template>
                                             </n-input-number>
-                                            <template #feedback>Configuracion del IGV.</template>
+                                            <template #feedback>
+                                                {{ current_igv_tax === 0
+                                                    ? "Con 0 % vende todo como exonerado: SUNAT rechaza los comprobantes gravados sin IGV."
+                                                    : "Se aplica solo a los productos gravados." }}
+                                            </template>
                                         </n-form-item-gi>
 
                                         <n-form-item-gi label="Impuesto ICBPER (Bolsas)">

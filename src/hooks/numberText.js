@@ -6,13 +6,14 @@ export function numeroALetras(cantidad, moneda) {
   if (cantidad == "0.00" || cantidad == "0") {
     return "CERO 00/100 ";
   } else {
-    var ent = cantidad.toString().split(".");
+    // A 2 decimales: 35.5 debe decir 50/100, no 5/100.
+    var ent = cantidad.toFixed(2).split(".");
     var arreglo = separar_split(ent[0]);
     var longitud = arreglo.length;
 
     switch (longitud) {
       case 1:
-        numero = unidades(arreglo[0]);
+        numero = ent[0] === "0" ? "CERO" : unidades(arreglo[0]);
         break;
       case 2:
         numero = decenas(arreglo[0], arreglo[1]);

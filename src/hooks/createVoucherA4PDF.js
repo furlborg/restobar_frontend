@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { numeroALetras } from "@/hooks/numberText";
+import { voucherLookupUrl } from "@/utils/voucherLookup";
 import qr from "qrcode";
 import { useTableStore } from "@/store/modules/table";
 import { useSettingsStore } from "@/store/modules/settings";
@@ -715,9 +716,12 @@ export const generateVoucherA4PDF = async (rawData, businessStore, dataOrder = {
     doc.setFont("helvetica", "normal");
     doc.setTextColor(100, 116, 139);
 
+    const lookupUrl = voucherLookupUrl(business?.website);
     const legalTexts = [
         "Representación impresa del Comprobante de Pago Electrónico.",
-        `Consulte la validez de su comprobante ingresando a: ${business?.website || "https://facturacion.sunat.gob.pe"}/buscar`
+        lookupUrl
+            ? `Consulte la validez de su comprobante ingresando a: ${lookupUrl}`
+            : "Consulte la validez de su comprobante en SUNAT con su clave SOL."
     ];
 
     if (settingsStore?.business_settings?.sale?.show_amazon_legend) {

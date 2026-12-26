@@ -25,3 +25,21 @@ export function resolveIgvRate(saleSettings) {
   const rate = normalizeIgvRate((saleSettings || {}).igv_tax);
   return rate === null ? FALLBACK_IGV_RATE : rate;
 }
+
+const isTaxedLine = (line) => Number(line.product_affectation) === 10;
+
+// Suma base e IGV de las líneas gravadas (o las que cumplan `matches`), igual que split_taxed_total del
+// backend: se reparte el total de cada línea (precio x cantidad), no el precio unitario. Redondear por
+// unidad y multiplicar desvía los montos con la cantidad (0.10 x 300 al 15 % daba 27.00 / 3.00, no 26.09 / 3.91).
+export function sumTaxedLines(lines, rate, matches = isTaxedLine) {
+  let base = 0;
+  let igv = 0;
+  for (const line of lines || []) {
+    if (!matches(line)) continue;
+    const totalCents = Math.round((Number(line.price_sale) || 0) * (Number(line.quantity) || 0) * 100);
+    const baseCents = Math.round(totalCents / (1 + rate));
+    base += baseCents;
+    igv += totalCents - baseCents;
+  }
+  return { base: base / 100, igv: igv / 100 };
+}
