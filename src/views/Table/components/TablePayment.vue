@@ -524,7 +524,7 @@ import { useFreeSaleAuthorization } from "@/composables/useFreeSaleAuthorization
 import { round2 } from "@/utils/money";
 import FreeAuthModal from "@/components/FreeOperation/FreeAuthModal.vue";
 import { isFreeAffectation, isTaxedFreeAffectation } from "@/utils/freeOperations";
-import { resolveIgvRate, sumTaxedLines } from "@/utils/igv";
+import { chargedTaxTotals, resolveIgvRate, sumTaxedLines } from "@/utils/igv";
 
 const router = useRouter();
 const route = useRoute();
@@ -628,7 +628,7 @@ const totalsFromToSale = computed(() => {
 
   const igvRate = resolveIgvRate(settingsStore.businessSettings?.sale);
 
-  const { base: taxed, igv } = sumTaxedLines(toSale, igvRate);
+  const { base: taxed, igv } = chargedTaxTotals(toSale, igvRate);
 
   const exemptProducts = toSale
     .filter((d) => Number(d.product_affectation) === 20)

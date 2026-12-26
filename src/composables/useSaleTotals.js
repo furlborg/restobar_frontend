@@ -12,7 +12,7 @@ import { computed } from 'vue';
 import { useSaleStore } from '@/store/modules/sale';
 import { round2 } from '@/utils/money';
 import { isFreeAffectation, isTaxedFreeAffectation } from '@/utils/freeOperations';
-import { resolveIgvRate, sumTaxedLines } from '@/utils/igv';
+import { chargedTaxTotals, resolveIgvRate, sumTaxedLines } from '@/utils/igv';
 import { useSettingsStore } from '@/store/modules/settings';
 
 export function useSaleTotals() {
@@ -36,7 +36,7 @@ export function useSaleTotals() {
     const menuSets = salePayload.value.sale_product_sets || [];
 
     // Calcular totales de productos regulares por afectación
-    const { base: taxed, igv } = sumTaxedLines(details, igvRate);
+    const { base: taxed, igv } = chargedTaxTotals(details, igvRate);
 
     const exempt = details.filter(d => Number(d.product_affectation) === 20)
       .reduce((acc, d) => acc + (Number(d.price_sale || 0) * Number(d.quantity || 0)), 0);

@@ -584,7 +584,7 @@ import {
   isFreeAffectation,
   isTaxedFreeAffectation,
 } from "@/utils/freeOperations";
-import { resolveIgvRate, sumTaxedLines } from "@/utils/igv";
+import { chargedTaxTotals, resolveIgvRate, sumTaxedLines } from "@/utils/igv";
 import { useRouter } from "vue-router";
 
 export default defineComponent({
@@ -644,7 +644,7 @@ export default defineComponent({
 
     // Base e IGV cobrados (gravados 10); el IGV de retiros 11-16 es referencial.
     const igvRate = computed(() => resolveIgvRate(settingsStore.businessSettings?.sale));
-    const taxedTotals = computed(() => sumTaxedLines(sale.value.sale_details, igvRate.value));
+    const taxedTotals = computed(() => chargedTaxTotals(sale.value.sale_details, igvRate.value));
     const totalGRV = computed(() => taxedTotals.value.base);
     const totalIGV = computed(() => taxedTotals.value.igv);
 

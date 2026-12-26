@@ -297,7 +297,7 @@ import ItemFreeModal from "@/components/FreeOperation/ItemFreeModal.vue";
 import FreeAuthModal from "@/components/FreeOperation/FreeAuthModal.vue";
 import { useFreeSaleAuthorization } from "@/composables/useFreeSaleAuthorization";
 import { getAffectationTag, isFreeAffectation, isTaxedFreeAffectation, chargedLineTotal } from "@/utils/freeOperations";
-import { resolveIgvRate, sumTaxedLines } from "@/utils/igv";
+import { chargedTaxTotals, resolveIgvRate, sumTaxedLines } from "@/utils/igv";
 import PaymentTotals from "@/views/Order/components/PaymentTotals.vue";
 
 export default defineComponent({
@@ -507,7 +507,7 @@ export default defineComponent({
 
     // Base e IGV cobrados (gravados 10); el IGV de retiros 11-16 es referencial.
     const igvRate = computed(() => resolveIgvRate(settingsStore.businessSettings?.sale));
-    const taxedTotals = computed(() => sumTaxedLines(freeSaleDetails.value, igvRate.value));
+    const taxedTotals = computed(() => chargedTaxTotals(freeSaleDetails.value, igvRate.value));
     const totalGRV = computed(() => taxedTotals.value.base);
     const totalIGV = computed(() => taxedTotals.value.igv);
 
