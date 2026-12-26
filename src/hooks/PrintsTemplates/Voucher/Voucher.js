@@ -571,7 +571,9 @@ const VoucherPrint = (props) => {
         ],
         [
           {
-            content: `Puede verificarla usando su clave sol o ingresando a la pagina web: ${props.businessStore.business.website}`,
+            content: props.businessStore.business.website
+              ? `Puede verificarla usando su clave sol o ingresando a la pagina web: ${props.businessStore.business.website}`
+              : "Puede verificarla usando su clave sol",
             styles: {
               fontStyle: "bold",
               halign: "center",

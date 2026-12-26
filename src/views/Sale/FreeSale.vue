@@ -296,8 +296,8 @@ import FreeSaleProductModal from "./components/FreeSaleProductModal.vue";
 import ItemFreeModal from "@/components/FreeOperation/ItemFreeModal.vue";
 import FreeAuthModal from "@/components/FreeOperation/FreeAuthModal.vue";
 import { useFreeSaleAuthorization } from "@/composables/useFreeSaleAuthorization";
-import { getAffectationTag, isFreeAffectation, isTaxedFreeAffectation, calculateTaxedFreeAmounts, chargedLineTotal } from "@/utils/freeOperations";
-import { resolveIgvRate } from "@/utils/igv";
+import { getAffectationTag, isFreeAffectation, isTaxedFreeAffectation, chargedLineTotal } from "@/utils/freeOperations";
+import { chargedTaxTotals, resolveIgvRate, sumTaxedLines } from "@/utils/igv";
 import PaymentTotals from "@/views/Order/components/PaymentTotals.vue";
 
 export default defineComponent({
@@ -505,13 +505,11 @@ export default defineComponent({
       }, 0);
     });
 
-    const totalGRV = computed(() => {
-      return freeSaleDetails.value.reduce((acc, curVal) => {
-        return Number(curVal.product_affectation) === 10
-          ? (acc += parseFloat(curVal.price_base) * curVal.quantity)
-          : acc;
-      }, 0);
-    });
+    // Base e IGV cobrados (gravados 10); el IGV de retiros 11-16 es referencial.
+    const igvRate = computed(() => resolveIgvRate(settingsStore.businessSettings?.sale));
+    const taxedTotals = computed(() => chargedTaxTotals(freeSaleDetails.value, igvRate.value));
+    const totalGRV = computed(() => taxedTotals.value.base);
+    const totalIGV = computed(() => taxedTotals.value.igv);
 
     const totalEXN = computed(() => {
       return freeSaleDetails.value.reduce((acc, curVal) => {
@@ -522,26 +520,12 @@ export default defineComponent({
     });
 
     const totalGRT = computed(() => {
+      const taxedFree = sumTaxedLines(freeSaleDetails.value, igvRate.value, (d) => isTaxedFreeAffectation(d.product_affectation));
       return freeSaleDetails.value.reduce((acc, curVal) => {
         if (!isFreeAffectation(curVal.product_affectation)) return acc;
-        const quantity = Number(curVal.quantity || 0);
-        if (isTaxedFreeAffectation(curVal.product_affectation)) {
-          const base = curVal.price_base != null
-            ? Number(curVal.price_base)
-            : calculateTaxedFreeAmounts(curVal.price_sale, resolveIgvRate(settingsStore.businessSettings?.sale)).priceBase;
-          return acc + base * quantity;
-        }
-        return acc + Number(curVal.price_sale || 0) * quantity;
-      }, 0);
-    });
-
-    const totalIGV = computed(() => {
-      // Solo IGV cobrado (productos gravados 10); el de retiros 11-16 es referencial.
-      return freeSaleDetails.value.reduce((acc, curVal) => {
-        return Number(curVal.product_affectation) === 10
-          ? acc + Number(curVal.igv_tax || 0) * curVal.quantity
-          : acc;
-      }, 0);
+        if (isTaxedFreeAffectation(curVal.product_affectation)) return acc;
+        return acc + Number(curVal.price_sale || 0) * Number(curVal.quantity || 0);
+      }, taxedFree.base);
     });
 
     const totalDSCT = computed({

@@ -334,10 +334,10 @@
           </div>
           <div>
             Representación impresa del comprobante electrónico. Puede verificar
-            utilizando su clave SOL o ingresando a:
+            utilizando su clave SOL{{ lookupUrl ? " o ingresando a:" : "." }}
           </div>
-          <div class="ticket-footer-url">
-            {{ businessStore.business.website }}/buscar
+          <div v-if="lookupUrl" class="ticket-footer-url">
+            {{ lookupUrl }}
           </div>
             <div v-if="settingsStore.business_settings?.sale?.show_amazon_legend">
               BIENES CONSUMIDOS/SERVICIOS PRESTADOS EN LA AMAZONIA PARA SER
@@ -409,6 +409,7 @@ import { useSettingsStore } from "@/store/modules/settings";
 import { useTableStore } from "@/store/modules/table";
 import { useSaleStore } from "@/store/modules/sale";
 import { numeroALetras } from "@/hooks/numberText.js";
+import { voucherLookupUrl } from "@/utils/voucherLookup";
 import { freeAffectationLabel } from "@/utils/freeOperations";
 
 import qr from "qrcode";
@@ -613,6 +614,8 @@ export default defineComponent({
       return "EFECTIVO";
     });
 
+    const lookupUrl = computed(() => voucherLookupUrl(businessStore.business.website));
+
     const amountText = numeroALetras(
       sale.totales.total_venta.toFixed("2"),
       "SOLES"
@@ -701,6 +704,7 @@ export default defineComponent({
       hasMultiplePayments,
       generateQR,
       amountText,
+      lookupUrl,
       hasDiscounts,
       isCustomerMode,
       groupedByCustomer,
