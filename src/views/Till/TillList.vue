@@ -132,6 +132,14 @@
       @update:show="onCloseModal"
       @on-success="onApertureSuccess"
     />
+    <pending-orders-modal
+      v-model:show="showPendingModal"
+      :orders="pendingOrders"
+      :total="pendingTotal"
+      :is-loading="isLoadingPending"
+      @refresh="loadPending"
+      @close-till="continueClosure"
+    />
     <till-closure-modal
       v-model:show="showClosureModal"
       concept="ingress"
@@ -145,14 +153,14 @@
 <script>
 import { defineComponent, ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { useDialog } from "naive-ui";
 import TillApertureModal from "./components/TillApertureModal";
 import TillClosureModal from "./components/TillClosureModal";
+import PendingOrdersModal from "./components/PendingOrdersModal.vue";
 import { createTillColumns } from "@/utils/constants";
 import { isLetter, isNumber } from "@/utils";
 import { getTills, getTillsByPageNumber, filterTills } from "@/api/modules/tills";
 import { useTillReports } from "./composables/useTillReports";
-import { useTillStore } from "@/store/modules/till";
+import { useTillClosure } from "./composables/useTillClosure";
 import { useSettingsStore } from "@/store/modules/settings";
 import { useBusinessStore } from "@/store/modules/business";
 import { useUserStore } from "@/store/modules/user";
@@ -162,20 +170,18 @@ export default defineComponent({
   components: {
     TillApertureModal,
     TillClosureModal,
+    PendingOrdersModal,
   },
   setup() {
-    const dialog = useDialog();
     const router = useRouter();
     const settingsStore = useSettingsStore();
     const businessStore = useBusinessStore();
     const userStore = useUserStore();
-    const tillStore = useTillStore();
     const { reportOptions, selectReport } = useTillReports();
+    const { startClosure, showClosureModal, ...closure } = useTillClosure();
     const isTableLoading = ref(false);
     const showApertureModal = ref(false);
-    const showClosureModal = ref(false);
     const showFilters = ref(false);
-    const idTill = ref(0);
     const tills = ref([]);
     const filterParams = ref({
       branch: !userStore.user.branchoffice
@@ -323,7 +329,7 @@ export default defineComponent({
       isTableLoading,
       pagination,
       tills,
-      idTill,
+      ...closure,
       settingsStore,
       businessStore,
       userStore,
@@ -338,23 +344,7 @@ export default defineComponent({
         },
         reportOptions,
         selectReport,
-        closeTill(row) {
-          if (tillStore.currentTillOrders) {
-            dialog.warning({
-              title: "Pedidos Pendientes",
-              content: `Existen ${tillStore.currentTillOrders} pedido(s) pendiente(s) en atención. Al cerrar esta caja, los pedidos permanecerán en las mesas y serán transferidos automáticamente a la siguiente caja que se abra. ¿Deseas continuar con el cierre?`,
-              positiveText: "Continuar con el cierre",
-              negativeText: "Cancelar",
-              onPositiveClick: () => {
-                idTill.value = row.id;
-                showClosureModal.value = true;
-              },
-            });
-          } else {
-            idTill.value = row.id;
-            showClosureModal.value = true;
-          }
-        },
+        closeTill: startClosure,
       }),
     };
   },
