@@ -46,7 +46,7 @@
           />
         </n-gi>
         <n-gi span="2">
-          <n-date-picker
+          <date-range-picker
             type="daterange"
             placeholder="Buscar..."
             @update:value="updateDateRange"

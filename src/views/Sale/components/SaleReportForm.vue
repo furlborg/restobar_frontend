@@ -1,7 +1,7 @@
 <template>
   <n-form>
     <n-form-item label="Fechas">
-      <n-date-picker
+      <date-range-picker
         type="datetimerange"
         v-model:formatted-value="queryParams.date_range"
         format="yyyy-MM-dd HH:mm:ss"

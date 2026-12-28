@@ -94,7 +94,7 @@
               />
             </n-form-item-gi>
             <n-form-item-gi label="Apertura" :span="6">
-              <n-date-picker
+              <date-range-picker
                 type="daterange"
                 v-model:formatted-value="filterParams.created"
                 format="dd/MM/yyyy"
@@ -102,7 +102,7 @@
               />
             </n-form-item-gi>
             <n-form-item-gi label="Cierre" :span="6">
-              <n-date-picker
+              <date-range-picker
                 type="daterange"
                 v-model:formatted-value="filterParams.modified"
                 format="dd/MM/yyyy"

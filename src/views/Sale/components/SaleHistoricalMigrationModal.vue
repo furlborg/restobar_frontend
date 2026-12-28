@@ -12,7 +12,7 @@
         <n-form label-placement="top">
           <n-grid responsive="screen" cols="24" :x-gap="12" :y-gap="12">
             <n-form-item-gi label="Rango de fechas" :span="canSelectBranch ? 12 : 14">
-              <n-date-picker
+              <date-range-picker
                 v-model:formatted-value="exportRange"
                 type="daterange"
                 value-format="yyyy-MM-dd"

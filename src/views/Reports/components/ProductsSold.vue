@@ -7,7 +7,7 @@
 
       <n-form inline label-width="auto" :show-feedback="false" @submit.prevent>
         <n-form-item label="Rango de fechas">
-          <n-date-picker
+          <date-range-picker
             v-model:value="range"
             type="daterange"
             clearable
@@ -64,7 +64,7 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { NCard, NForm, NFormItem, NButton, NDatePicker, NSelect, NDataTable } from 'naive-ui'
+import { NCard, NForm, NFormItem, NButton, NSelect, NDataTable } from 'naive-ui'
 import { getProductsAll, downloadProductsSoldReport, getProductsSold } from '@/api/modules/products'
 import { useProductStore } from '@/store/modules/product'
 

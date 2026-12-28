@@ -34,11 +34,10 @@
           :x-gap="12"
         >
           <n-form-item-gi label="Fecha" :span="6">
-            <n-date-picker
+            <date-range-picker
               type="datetimerange"
               v-model:formatted-value="filterParams.created"
               format="dd/MM/yyyy HH:mm:ss"
-              :default-time="['00:00:00', '23:59:59']"
               clearable
             />
           </n-form-item-gi>

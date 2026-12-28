@@ -89,9 +89,6 @@ import {
   NEmpty,
   NColorPicker,
 } from "naive-ui";
-import { useReadonlyRangesOnTouch } from "@/utils/touchDateRange";
-
-useReadonlyRangesOnTouch(NDatePicker);
 
 export const naive = create({
   components: [

@@ -19,8 +19,8 @@
                 <n-form>
                     <n-grid responsive="screen" cols="6 s:6 m:12 l:12 xl:24 2xl:24" :x-gap="12">
                         <n-form-item-gi label="Fecha" :span="6">
-                            <n-date-picker type="datetimerange" v-model:formatted-value="filterParams.created"
-                                format="dd/MM/yyyy HH:mm:ss" :default-time="['00:00:00', '23:59:59']" clearable />
+                            <date-range-picker type="datetimerange" v-model:formatted-value="filterParams.created"
+                                format="dd/MM/yyyy HH:mm:ss" clearable />
                         </n-form-item-gi>
                         <n-form-item-gi label="Tipo" :span="4">
                             <n-space>
