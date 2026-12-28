@@ -5,6 +5,8 @@ import { cents } from "./checkout.js";
  * de una caja. Funciones puras, sin Vue: las usan Pedidos y el cierre de caja.
  */
 
+export const ORDER_STATUS_PENDING = "1";
+
 const ORDER_TYPE_LABELS = {
   D: "delivery",
   P: "para llevar",
@@ -34,6 +36,11 @@ export function canConfirmPayments(payments, total) {
     missingAmount(payments, total) === 0 &&
     payments.every((payment) => payment.payment_method !== null && cents(payment.amount) > 0)
   );
+}
+
+/** Al terminar de cobrar una mesa: si se llegó desde el cierre de caja, vuelve a sus pendientes. */
+export function afterPaymentRoute(query, fallback = "TableHome") {
+  return query?.till ? { name: "TillList", query: { pending: query.till } } : { name: fallback };
 }
 
 /** "2 delivery, 1 para llevar y 3 en mesa". */

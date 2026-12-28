@@ -2,7 +2,7 @@
     <!-- Anular pedido (Mesas y Pedidos): mismo diseño que antes de mermas (modalAnulateSale).
          La credencial depende de Ajustes y todo vuelve a stock. Por mesa usa cancel_order y
          por pedido secure_delete. Las mermas se registran en el módulo "Anulaciones y mermas". -->
-    <n-modal preset="card" :show="show" title="Anular pedido" closable :class="modalClass"
+    <n-modal preset="card" :show="show" title="Anular pedido" closable class="modal-compact"
         @update:show="(value) => !value && close()" @esc="close">
         <n-form>
             <template v-if="authMode === AUTH_MODE_USER_PASS">
@@ -35,7 +35,6 @@ import { computed, ref, watch } from "vue";
 import { useMessage } from "naive-ui";
 import { cancelTableOrder } from "@/api/modules/tables";
 import { nullOrder } from "@/api/modules/orders";
-import { useGenericsStore } from "@/store/modules/generics";
 import { useSettingsStore } from "@/store/modules/settings";
 import {
     AUTH_MODE_GENERAL_PASS,
@@ -56,7 +55,6 @@ const props = defineProps({
 const emit = defineEmits(["update:show", "cancelled"]);
 
 const message = useMessage();
-const genericsStore = useGenericsStore();
 const settingsStore = useSettingsStore();
 
 const credentials = ref({ username: "", password: "" });
@@ -65,11 +63,6 @@ const loading = ref(false);
 
 const saleSettings = computed(() => settingsStore.businessSettings?.sale);
 const authMode = computed(() => cancelAuthMode(saleSettings.value));
-const modalClass = computed(() => ({
-    'w-100': genericsStore.device === 'mobile',
-    'w-50': genericsStore.device === 'tablet',
-    'w-25': genericsStore.device === 'desktop',
-}));
 
 watch(
     () => props.show,

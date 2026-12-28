@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { amountToCharge, canConfirmPayments, missingAmount, paidAmount, pendingSummary } from "./orderCharge.js";
+import { afterPaymentRoute, amountToCharge, canConfirmPayments, missingAmount, paidAmount, pendingSummary } from "./orderCharge.js";
 
 const delivery = { order_type: "D", amount: "45.50", delivery_info: { amount: "5.00" } };
 
@@ -37,4 +37,10 @@ test("resume los pendientes por tipo", () => {
   assert.equal(pendingSummary(of("P")), "1 para llevar");
   assert.equal(pendingSummary(of("M", "D", "D")), "2 delivery y 1 en mesa");
   assert.equal(pendingSummary(of("M", "D", "P", "D")), "2 delivery, 1 para llevar y 1 en mesa");
+});
+
+test("tras cobrar una mesa se vuelve a los pendientes solo si se vino del cierre de caja", () => {
+  assert.deepEqual(afterPaymentRoute({ till: "7" }), { name: "TillList", query: { pending: "7" } });
+  assert.deepEqual(afterPaymentRoute({}), { name: "TableHome" });
+  assert.deepEqual(afterPaymentRoute(undefined, "WHome"), { name: "WHome" });
 });

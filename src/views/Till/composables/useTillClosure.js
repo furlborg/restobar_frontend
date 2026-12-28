@@ -2,8 +2,8 @@ import { ref } from "vue";
 import { useMessage } from "naive-ui";
 import { listOrdersByPage } from "@/api/modules/orders";
 import { useTillStore } from "@/store/modules/till";
+import { ORDER_STATUS_PENDING } from "@/utils/orderCharge";
 
-const ORDER_STATUS_PENDING = "1";
 const PAGE_SIZE = 100;
 
 /**
@@ -18,6 +18,7 @@ export function useTillClosure() {
   const pendingTotal = ref(0);
   const isLoadingPending = ref(false);
   const showPendingModal = ref(false);
+  const pendingExpanded = ref(false);
   const showClosureModal = ref(false);
 
   const loadPending = async () => {
@@ -46,8 +47,17 @@ export function useTillClosure() {
     if (isLoadingPending.value) return;
     idTill.value = till.id;
     if (!(await loadPending())) return;
+    pendingExpanded.value = false;
     if (pendingTotal.value) showPendingModal.value = true;
     else continueClosure();
+  };
+
+  /** Vuelve a la lista de pendientes tras cobrar una mesa; si ya no quedan, desde ahí se cierra la caja. */
+  const resumePending = async (tillId) => {
+    idTill.value = tillId;
+    if (!(await loadPending())) return;
+    pendingExpanded.value = true;
+    showPendingModal.value = true;
   };
 
   return {
@@ -56,9 +66,11 @@ export function useTillClosure() {
     pendingTotal,
     isLoadingPending,
     showPendingModal,
+    pendingExpanded,
     showClosureModal,
     loadPending,
     startClosure,
+    resumePending,
     continueClosure,
   };
 }

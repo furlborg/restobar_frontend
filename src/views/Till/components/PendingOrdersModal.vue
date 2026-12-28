@@ -1,5 +1,5 @@
 <template>
-  <!-- Aviso al cerrar caja con pedidos sin cobrar: se cierra igual o se cobran aquí mismo. -->
+  <!-- Aviso al cerrar caja con pedidos sin cobrar: se cierra igual, o se cobran o anulan desde aquí. -->
   <n-modal
     class="pending-orders"
     preset="card"
@@ -26,14 +26,18 @@
               <n-text depth="3">N.° {{ order.id }} · {{ order.created }}</n-text>
             </div>
             <strong class="pending-orders__amount">S/ {{ Number(order.amount).toFixed(2) }}</strong>
-            <template v-if="canCharge">
-              <n-button v-if="order.table" type="info" secondary @click="goToTable(order)">Ir a la mesa</n-button>
-              <n-button v-else type="success" secondary @click="openCharge(order)">Cobrar</n-button>
-            </template>
+            <div class="pending-orders__buttons">
+              <n-button v-if="canCharge" type="success" size="small" secondary @click="chargeOrder(order)">
+                Cobrar
+              </n-button>
+              <n-button v-if="canCancel" type="error" size="small" secondary @click="openCancel(order)">
+                Anular
+              </n-button>
+            </div>
           </li>
         </ul>
         <n-text v-if="!allLoaded" depth="3">
-          Se muestran {{ orders.length }}; al cobrarlos aparecerán los demás.
+          Se muestran {{ orders.length }}; al resolverlos aparecerán los demás.
         </n-text>
         <n-text v-if="!canCharge" depth="3">Tu usuario no tiene permiso para cobrar pedidos.</n-text>
       </n-spin>
@@ -46,6 +50,13 @@
     </template>
   </n-modal>
   <charge-order-modal v-model:show="showCharge" :order="selectedOrder" @settled="$emit('refresh')" />
+  <!-- Una mesa se anula por la mesa y el resto por el pedido, igual que en Pedidos. -->
+  <cancel-order-modal
+    v-model:show="showCancel"
+    :table-id="selectedOrder?.table"
+    :order-id="selectedOrder?.table ? null : selectedOrder?.id"
+    @cancelled="$emit('refresh')"
+  />
 </template>
 
 <script setup>
@@ -54,6 +65,8 @@ import { useRouter } from "vue-router";
 import { useTableStore } from "@/store/modules/table";
 import { useUserStore } from "@/store/modules/user";
 import { pendingSummary } from "@/utils/orderCharge";
+import { useCancelOrders } from "@/composables/useCancelOrders";
+import CancelOrderModal from "@/components/Cancellation/CancelOrderModal.vue";
 import ChargeOrderModal from "@/views/Order/components/ChargeOrderModal.vue";
 
 const props = defineProps({
@@ -62,6 +75,9 @@ const props = defineProps({
   // Total en el servidor: puede superar a `orders`, que trae solo la primera página.
   total: { type: Number, default: 0 },
   isLoading: { type: Boolean, default: false },
+  idTill: { type: Number, default: 0 },
+  // Abre directo en la lista (al volver de cobrar una mesa).
+  expanded: { type: Boolean, default: false },
 });
 defineEmits(["update:show", "close-till", "refresh"]);
 
@@ -70,15 +86,19 @@ const tableStore = useTableStore();
 const userStore = useUserStore();
 const showList = ref(false);
 const showCharge = ref(false);
+const showCancel = ref(false);
 const selectedOrder = ref(null);
 
 const allLoaded = computed(() => props.orders.length >= props.total);
+const { canCancelOrders } = useCancelOrders();
 const canCharge = computed(() => userStore.hasPermission("charge_order"));
+// El mismo permiso que exige el servidor para anular.
+const canCancel = computed(() => canCancelOrders.value && userStore.hasPermission("null_orders"));
 
 watch(
   () => props.show,
   (visible) => {
-    if (visible) showList.value = false;
+    if (visible) showList.value = props.expanded;
   }
 );
 
@@ -88,13 +108,21 @@ const orderTitle = (order) => {
   return tableStore.getTableByID(order.table)?.description || "Mesa";
 };
 
-const openCharge = (order) => {
+const chargeOrder = (order) => {
+  if (order.table) {
+    // La cuenta de una mesa aún no tiene comprobante: se genera en su pantalla de cobro, que al
+    // terminar vuelve a esta lista (`till`).
+    router.push({ name: "TablePayment", params: { table: order.table }, query: { till: props.idTill } });
+    return;
+  }
   selectedOrder.value = order;
   showCharge.value = true;
 };
 
-// La cuenta de una mesa aún no tiene comprobante: se genera en su propia pantalla de cobro.
-const goToTable = (order) => router.push({ name: "TablePayment", params: { table: order.table } });
+const openCancel = (order) => {
+  selectedOrder.value = order;
+  showCancel.value = true;
+};
 </script>
 
 <style>
@@ -128,6 +156,13 @@ const goToTable = (order) => router.push({ name: "TablePayment", params: { table
 
 .pending-orders__amount {
   white-space: nowrap;
+}
+
+.pending-orders__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .pending-orders__actions {

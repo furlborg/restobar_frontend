@@ -77,3 +77,8 @@
     gap: 8px !important;
   }
 }
+
+/* Ventanas con formulario corto (cobrar, anular): ancho fijo, no un % de la pantalla. */
+.n-modal.modal-compact {
+  width: min(520px, calc(100vw - 24px));
+}

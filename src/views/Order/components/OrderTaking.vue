@@ -544,6 +544,7 @@ import {
   conditionPatch,
   expirationRule,
   quickCashOptions as buildQuickCashOptions,
+  totalToCharge,
 } from "@/utils/checkout";
 
 const props = defineProps({
@@ -716,11 +717,14 @@ const formRules = computed(() => {
   return rules;
 });
 
-const totalAmount = computed(() => {
-  const icbperVal = Number(props.icbper || 0);
-  const result = Number(props.subTotal || 0) + icbperVal + Number(props.sale.other_charges || 0) - Number(props.totalDsct || 0);
-  return Math.max(0, result);
-});
+const totalAmount = computed(() =>
+  totalToCharge({
+    subtotal: props.subTotal,
+    icbper: props.icbper,
+    otherCharges: props.sale.other_charges,
+    discount: props.totalDsct,
+  })
+);
 
 // Watcher para sincronizar amount y given_amount
 watch(totalAmount, (newTotal, oldTotal) => {
