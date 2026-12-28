@@ -55,6 +55,22 @@
     grid-column: 1 / -1 !important;
   }
 
+  /* Filtros en una sola línea (Reportes): bajan de línea en vez de aplastar la fecha y sacar "Buscar" de la pantalla */
+  .layout-content-main .n-form.n-form--inline {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+
+  .layout-content-main .n-form.n-form--inline .date-range-picker {
+    min-width: 240px;
+  }
+
+  /* El contenedor de Reportes no debe crecer con el ancho de la tabla */
+  .layout-content-main .page-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   /* Botones del encabezado de tarjeta: alineados, sin el reparto "space-around" de n-space */
   .layout-content-main .n-card > .n-card-header .n-card-header__extra > .n-space {
     justify-content: flex-end !important;

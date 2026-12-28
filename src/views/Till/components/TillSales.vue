@@ -64,7 +64,7 @@
             />
           </n-form-item-gi>
           <n-form-item-gi label="Fecha" :span="6">
-            <n-date-picker
+            <date-range-picker
               type="daterange"
               v-model:formatted-value="filterParams.date_sale"
               format="dd/MM/yyyy"

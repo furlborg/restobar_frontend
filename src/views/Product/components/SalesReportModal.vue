@@ -22,26 +22,9 @@
             />
           </n-form-item>
         </n-grid-item>
-        <n-grid-item span="4">
-          <n-form-item label="Fecha desde">
-            <n-date-picker
-              v-model:value="filters.dateFrom"
-              type="date"
-              placeholder="Seleccionar fecha"
-              @update:value="onFilterChange"
-              clearable
-            />
-          </n-form-item>
-        </n-grid-item>
-        <n-grid-item span="4">
-          <n-form-item label="Fecha hasta">
-            <n-date-picker
-              v-model:value="filters.dateTo"
-              type="date"
-              placeholder="Seleccionar fecha"
-              @update:value="onFilterChange"
-              clearable
-            />
+        <n-grid-item span="8">
+          <n-form-item label="Fechas">
+            <date-range-picker :value="[filters.dateFrom, filters.dateTo]" clearable @update:value="setDates" />
           </n-form-item>
         </n-grid-item>
       </n-grid>
@@ -224,6 +207,11 @@ export default defineComponent({
     };
 
     // Función que se ejecuta cuando cambian los filtros
+    const setDates = (dates) => {
+      [filters.value.dateFrom, filters.value.dateTo] = dates ?? [null, null];
+      onFilterChange();
+    };
+
     const onFilterChange = () => {
       console.log("Filtros cambiados:", filters.value);
       // Ejecutar fetch de datos solo si hay un producto seleccionado
@@ -329,6 +317,7 @@ export default defineComponent({
       productSearch,
       debouncedProductSearch,
       onFilterChange,
+      setDates,
       fetchSalesData,
       exportToExcel,
     };

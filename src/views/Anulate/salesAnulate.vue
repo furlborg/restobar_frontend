@@ -38,7 +38,7 @@
                             :options="saleStore.getPaymentMethodsOptions" placeholder="" clearable />
                     </n-form-item-gi>
                     <n-form-item-gi label="Fecha" :span="2">
-                        <n-date-picker type="daterange" v-model:formatted-value="filterParams.date_sale"
+                        <date-range-picker type="daterange" v-model:formatted-value="filterParams.date_sale"
                             format="dd/MM/yyyy" clearable />
                     </n-form-item-gi>
                     <n-form-item-gi :span="5">

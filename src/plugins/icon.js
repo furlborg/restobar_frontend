@@ -151,6 +151,7 @@ import {
   MdImageRound,
   MdOpacityRound,
   MdAccesstimeRound,
+  MdCalendartodayRound,
   MdInfooutlineRound
 } from "oh-vue-icons/icons";
 
@@ -305,6 +306,7 @@ addIcons(
   MdImageRound,
   MdOpacityRound,
   MdAccesstimeRound,
+  MdCalendartodayRound,
   MdInfooutlineRound
 );
 

@@ -4,6 +4,8 @@ import router from "./router";
 import { store } from "./store";
 import { naive } from "./plugins/naive";
 import { OhVueIcon } from "@/plugins/icon";
+import DatePicker from "@/components/DatePicker.vue";
+import DateRangePicker from "@/components/DateRangePicker.vue";
 import {
   setupNumericOnlyGuards,
   numericOnlyDirective,
@@ -39,6 +41,8 @@ setupNumericOnlyGuards();
 addIcons(MdMonetizationonRound, MdCalculateRound, MdSendRound);
 
 app.component("v-icon", OhVueIcon);
+app.component("date-picker", DatePicker);
+app.component("date-range-picker", DateRangePicker);
 app.directive("numeric-only", numericOnlyDirective);
 
 // Recuperación ante pantallas que no cargan (HU-FLZ-ACT-008). Va antes de montar para cubrir la primera ruta.
