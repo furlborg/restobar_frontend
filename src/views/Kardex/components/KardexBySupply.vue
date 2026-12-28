@@ -48,7 +48,7 @@
           <n-select v-model:value="conceptFilter" multiple clearable size="small" placeholder="Concepto"
             :options="conceptOptions" max-tag-count="responsive" class="me-2" style="min-width: 180px; max-width: 260px" />
           <n-date-picker type="datetimerange" size="small" value-format="yyyy-MM-dd HH:mm:ss"
-            v-model:formatted-value="dateSearch" clearable />
+            v-model:formatted-value="dateSearch" :default-time="['00:00:00', '23:59:59']" clearable />
           <n-button :disabled="ProductInstance.id ? false : true" class="ms-2" type="info" size="small" @click="
             selectKardex(
               ProductInstance.id,

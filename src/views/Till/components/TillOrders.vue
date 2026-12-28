@@ -38,6 +38,7 @@
               type="datetimerange"
               v-model:formatted-value="filterParams.created"
               format="dd/MM/yyyy HH:mm:ss"
+              :default-time="['00:00:00', '23:59:59']"
               clearable
             />
           </n-form-item-gi>

@@ -27,7 +27,7 @@
       </div>
     </n-space>
     <n-collapse-transition class="my-2" :show="showFilters">
-      <n-grid responsive="screen" cols="8" x-gap="6">
+      <n-grid class="stack-on-mobile" responsive="screen" cols="8" x-gap="6" y-gap="6">
         <n-gi span="2">
           <n-input
             v-model:value="filters.search"
