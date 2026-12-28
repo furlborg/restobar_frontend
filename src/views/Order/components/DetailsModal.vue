@@ -29,9 +29,7 @@
                   <span style="font-size: 0.85em; color: #555;">{{ formatIndications(detail.indication) }}</span>
                 </template>
             </td>
-            <td>
-              {{ detail.quantity || detail.product_set?.quantity || 1 }}
-            </td>
+            <td>{{ detail.quantity }}</td>
             <td>S/. {{ detail.subTotal.toFixed(2) }}</td>
           </tr>
         </tbody>
@@ -44,8 +42,9 @@
 import { defineComponent, ref, toRefs, watch } from "vue";
 import { useMessage } from "naive-ui";
 import { useGenericsStore } from "@/store/modules/generics";
-import { listOrderDetails } from "@/api/modules/orders";
+import { retrieveOrder } from "@/api/modules/orders";
 import { formatSingleIndicationText } from "@/utils";
+import { detailsForReprint } from "@/utils/orderReprint";
 
 export default defineComponent({
   name: "DetailsModal",
@@ -82,18 +81,14 @@ export default defineComponent({
     watch(show, async () => {
       if (show.value === true) {
         isLoadingData.value = true;
-        await listOrderDetails(idOrder.value)
-          .then((response) => {
-            if (response.status === 200) {
-              details.value = response.data;
-              details.value.forEach(
-                (detail) => {
-                  const qty = Number(detail.quantity || detail.product_set?.quantity || detail.initial_quantity || 1);
-                  const price = parseFloat(detail.price || detail.product_set?.computed_price || detail.product_set?.price || 0);
-                  detail.subTotal = qty * price;
-                }
-              );
-            }
+        await retrieveOrder(idOrder.value)
+          .then(({ data }) => {
+            // Unidades vigentes: sin lo anulado y contando lo ya cobrado (ahí `quantity` baja a 0).
+            details.value = detailsForReprint(data).map((detail) => {
+              const quantity = detail.initial_quantity;
+              const price = parseFloat(detail.price || detail.product_set?.computed_price || detail.product_set?.price || 0);
+              return { ...detail, quantity, subTotal: quantity * price };
+            });
           })
           .catch((error) => {
             console.error(error);
