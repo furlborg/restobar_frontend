@@ -12,7 +12,7 @@ export async function listOrders(filterParams) {
       till: filterParams?.till || undefined,
       created__range:
         filterParams?.created !== null && filterParams?.created !== undefined
-          ? `${filterParams.created[0]}, ${filterParams.created[1]}`
+          ? `${filterParams.created[0]} 00:00:00, ${filterParams.created[1]} 23:59:59`
           : null,
       take_aways: filterParams?.take_aways,
       tables: filterParams?.tables,
@@ -33,7 +33,7 @@ export async function listOrdersByPage(filterParams, page, pageSize) {
         till: filterParams?.till || undefined,
         created__range:
           filterParams?.created !== null && filterParams?.created !== undefined
-            ? `${filterParams.created[0]}, ${filterParams.created[1]}`
+            ? `${filterParams.created[0]} 00:00:00, ${filterParams.created[1]} 23:59:59`
             : null,
         take_aways: filterParams?.take_aways,
         tables: filterParams?.tables,
@@ -67,7 +67,7 @@ export async function searchOrders(filterParams, page, pageSize) {
       till: filterParams?.till || undefined,
       created__range:
         filterParams?.created !== null && filterParams?.created !== undefined
-          ? `${filterParams.created[0]}, ${filterParams.created[1]}`
+          ? `${filterParams.created[0]} 00:00:00, ${filterParams.created[1]} 23:59:59`
           : null,
       take_aways: filterParams?.take_aways,
       tables: filterParams?.tables,

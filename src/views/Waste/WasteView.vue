@@ -64,15 +64,9 @@
             <n-collapse-transition :show="showFilters">
                 <n-form size="small" label-placement="top" :show-feedback="false" class="waste-filters">
                     <n-grid responsive="screen" cols="1 s:2 m:3 l:5" :x-gap="12" :y-gap="10">
-                        <n-form-item-gi label="Desde">
-                            <n-date-picker v-model:formatted-value="filters.start_date" type="date"
-                                value-format="yyyy-MM-dd" format="dd/MM/yyyy" class="w-100"
-                                @update:formatted-value="applyFilters" />
-                        </n-form-item-gi>
-                        <n-form-item-gi label="Hasta">
-                            <n-date-picker v-model:formatted-value="filters.end_date" type="date"
-                                value-format="yyyy-MM-dd" format="dd/MM/yyyy" class="w-100"
-                                @update:formatted-value="applyFilters" />
+                        <n-form-item-gi label="Fechas">
+                            <date-range-picker :formatted-value="[filters.start_date, filters.end_date]"
+                                value-format="yyyy-MM-dd" @update:formatted-value="applyDates" />
                         </n-form-item-gi>
                         <n-form-item-gi label="Caja / turno">
                             <n-select v-model:value="filters.till" :options="tillOptions" placeholder="Todas"
@@ -567,6 +561,11 @@ const reload = () => (mode.value === "list" ? loadList() : loadSummary());
 const applyFilters = () => {
     page.value = 1;
     reload();
+};
+const applyDates = ([start, end]) => {
+    filters.value.start_date = start;
+    filters.value.end_date = end;
+    applyFilters();
 };
 const goTo = (target) => {
     page.value = Math.min(Math.max(target, 1), pageCount.value);

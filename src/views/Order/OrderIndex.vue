@@ -19,8 +19,7 @@
                 <n-form>
                     <n-grid responsive="screen" cols="6 s:6 m:12 l:12 xl:24 2xl:24" :x-gap="12">
                         <n-form-item-gi label="Fecha" :span="6">
-                            <n-date-picker type="datetimerange" v-model:formatted-value="filterParams.created"
-                                format="dd/MM/yyyy HH:mm:ss" clearable />
+                            <date-range-picker v-model:formatted-value="filterParams.created" clearable />
                         </n-form-item-gi>
                         <n-form-item-gi label="Tipo" :span="4">
                             <n-space>
@@ -54,74 +53,26 @@
         <details-modal v-model:show="showDetailsModal" :id-order="idOrder" @update:show="onCloseModal" />
         <!-- Details Modal -->
         <delivery-modal v-model:show="showDeliveryModal" :delivery="delivery" @update:show="onCloseModal" />
-        <n-modal :class="{
-            'w-100': genericsStore.device === 'mobile',
-            'w-50': genericsStore.device === 'tablet',
-            'w-25': genericsStore.device === 'desktop',
-        }" preset="card" v-model:show="showPayments" title="Realizar venta" :mask-closable="false" closable @close="
-            (payments = null),
-            (paymentsTotal = null),
-            (currentOrder.order_id = null),
-            (currentOrder.sale_id = null)
-            ">
-            <n-space justify="space-between">
-                <n-tag type="info">Total: S/.
-                    {{ paymentsTotal ? paymentsTotal.toFixed(2) : null }}
-                </n-tag>
-                <n-tag :type="evalPayments ? 'error' : 'success'">Monto: S/. {{ showPayments ? currentPaymentsAmount :
-                    null }}
-                </n-tag>
-                <n-tag :type="evalPayments ? 'error' : 'warning'">Faltante: S/.
-                    {{
-                        showPayments
-                            ? parseFloat(paymentsTotal - currentPaymentsAmount).toFixed(2)
-                            : null
-                    }}
-                </n-tag>
-            </n-space>
-            <n-form-item class="mt-2" label="Pagos">
-                <n-dynamic-input v-model:value="payments" :min="1" @create="createPayment">
-                    <template #default="{ value }">
-                        <div style="display: flex; align-items: center; width: 100%">
-                            <n-select v-model:value="value.payment_method" :options="filteredMethods"
-                                :disabled="isTableLoading" />
-                            <n-input class="ms-2" v-model:value="value.amount" placeholder="" :disabled="isTableLoading"
-                                v-numeric-only />
-                        </div>
-                    </template>
-                </n-dynamic-input>
-            </n-form-item>
-            <n-space justify="end">
-                <n-button type="success" :disabled="evalPayments ||
-                    payments.some((pay) => pay.payment_method === null) ||
-                    payments.some((pay) => Number(pay.amount) <= 0) ||
-                    isTableLoading
-                    " :loading="isTableLoading" secondary @click="performUpdateOrderStatus">Confirmar
-                </n-button>
-            </n-space>
-        </n-modal>
+        <charge-order-modal v-model:show="showPayments" :order="orderToCharge"
+            @settled="pagination.onChange(pagination.page)" />
     </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
-import { useMessage } from "naive-ui";
-import { set, format } from "date-fns";
+import { ref, onMounted } from "vue";
+import { format } from "date-fns";
 import DetailsModal from "./components/DetailsModal";
 import DeliveryModal from "./components/DeliveryModal";
+import ChargeOrderModal from "./components/ChargeOrderModal.vue";
 import TicketPreview from "./components/TicketPreview";
 import { detailsForReprint } from "@/utils/orderReprint";
 import { createOrderColumns } from "@/utils/constants";
-import { useSaleStore } from "@/store/modules/sale";
 import { useBusinessStore } from "@/store/modules/business";
 import { useSettingsStore } from "@/store/modules/settings";
-import { useGenericsStore } from "@/store/modules/generics";
-import { sendSale } from "@/api/modules/sales";
 import {
     listOrders,
     listOrdersByPage,
     searchOrders,
-    updateOrderStatus,
     retrieveOrder
 } from "@/api/modules/orders";
 import CancelOrderModal from "@/components/Cancellation/CancelOrderModal.vue";
@@ -134,11 +85,8 @@ import CancelOrderModal from "@/components/Cancellation/CancelOrderModal.vue";
 //         TicketPreview
 //     },
 //     setup() {
-const message = useMessage();
-const saleStore = useSaleStore();
 const businessStore = useBusinessStore();
 const settingsStore = useSettingsStore();
-const genericsStore = useGenericsStore();
 const isTableLoading = ref(false);
 const showDetailsModal = ref(false);
 const showDeliveryModal = ref(false);
@@ -146,21 +94,11 @@ const orders = ref([]);
 const idOrder = ref(0);
 const delivery = ref({});
 const showFilters = ref(false);
-const today = set(new Date(Date.now()), {
-    hours: 0,
-    minutes: 0,
-    seconds: 0
-});
+const today = new Date();
 
 
 const filterParams = ref({
-    created: [
-        format(today, "dd/MM/yyyy HH:mm:ss"),
-        format(
-            set(today, { hours: 23, minutes: 59, seconds: 59 }),
-            "dd/MM/yyyy HH:mm:ss"
-        )
-    ],
+    created: [format(today, "dd/MM/yyyy"), format(today, "dd/MM/yyyy")],
     take_aways:
         settingsStore.business_settings?.order?.default_filters?.some(
             (filter) => filter === "P"
@@ -177,13 +115,7 @@ const filterParams = ref({
 });
 const pagination = ref({
     pageSearchParams: {
-        created: [
-            format(today, "dd/MM/yyyy HH:mm:ss"),
-            format(
-                set(today, { hours: 23, minutes: 59, seconds: 59 }),
-                "dd/MM/yyyy HH:mm:ss"
-            )
-        ],
+        created: [format(today, "dd/MM/yyyy"), format(today, "dd/MM/yyyy")],
         take_aways: true,
         tables: true,
         deliverys: true,
@@ -301,25 +233,13 @@ const performFilter = async () => {
 };
 
 const refreshTable = async () => {
-    filterParams.value.created = [
-        format(today, "dd/MM/yyyy HH:mm:ss"),
-        format(
-            set(today, { hours: 23, minutes: 59, seconds: 59 }),
-            "dd/MM/yyyy HH:mm:ss"
-        )
-    ];
+    filterParams.value.created = [format(today, "dd/MM/yyyy"), format(today, "dd/MM/yyyy")];
     filterParams.value.take_aways = true;
     filterParams.value.tables = true;
     filterParams.value.deliverys = true;
     filterParams.value.status = null;
     pagination.value.pageSearchParams = {
-        created: [
-            format(today, "dd/MM/yyyy HH:mm:ss"),
-            format(
-                set(today, { hours: 23, minutes: 59, seconds: 59 }),
-                "dd/MM/yyyy HH:mm:ss"
-            )
-        ],
+        created: [format(today, "dd/MM/yyyy"), format(today, "dd/MM/yyyy")],
         take_aways: true,
         tables: true,
         deliverys: true,
@@ -355,91 +275,9 @@ onMounted(async () => {
     await loadOrders();
 });
 
-const currentOrder = ref({
-    order_id: null,
-    sale_id: null
-});
-
-const payments = ref(null);
-
-const paymentsTotal = ref(null);
+const orderToCharge = ref(null);
 
 const showPayments = ref(false);
-
-const createPayment = () => {
-  const currentTotal = payments.value ? payments.value.reduce((acc, val) => acc + (parseFloat(val.amount) || 0), 0) : 0;
-  const remaining = Math.max(0, parseFloat(paymentsTotal.value) - currentTotal);
-  return { payment_method: null, amount: remaining > 0 ? remaining.toFixed(2) : "0" };
-};
-
-const filteredMethods = computed(() => {
-    return saleStore.getPaymentMethodsOptions.map((option) => ({
-        value: option.value,
-        label: option.label,
-        disabled: payments.value.some(
-            (pay) => pay.payment_method === option.value
-        )
-    }));
-});
-
-const evalPayments = computed(() => {
-    if (payments.value) {
-        return (
-            payments.value.reduce((acc, val) => {
-                return (acc += parseFloat(val.amount));
-            }, 0) !== paymentsTotal.value
-        );
-    } else {
-        return true;
-    }
-});
-
-const performUpdateOrderStatus = async () => {
-    isTableLoading.value = true;
-    await updateOrderStatus(currentOrder.value.order_id, payments.value).then((response) => {
-        if (response.status === 202) {
-            message.success("¡Pedido cobrado!");
-            showPayments.value = false;
-            const json = JSON.parse(response.data.json_sale);
-            console.log(json.codigo_tipo_documento);
-            if (
-                settingsStore.businessSettings.sale.auto_send &&
-                json.codigo_tipo_documento !== "80"
-            ) {
-                sendSale(currentOrder.value.sale_id).then((response) => {
-                    if (response.status === 200) {
-                        message.success("Enviado!");
-                    }
-                }).catch((error) => {
-                    if (error.response.status === 400) {
-                        message.error(error.response.data.error);
-                    } else {
-                        console.error(error);
-
-                    }
-                });
-            }
-        }
-    }).catch((error) => {
-        console.error(error);
-        message.error(error.response?.data?.error || "No se pudo cobrar el pedido. Inténtalo de nuevo.");
-
-    }).finally(() => {
-        pagination.value.onChange(pagination.value.page);
-        // loadOrders();
-    });
-};
-
-const currentPaymentsAmount = computed(() => {
-    if (payments.value) {
-        let sum = payments.value.reduce((acc, val) => {
-            return (acc += parseFloat(val.amount));
-        }, 0);
-        return isNaN(sum) ? "0.00" : sum.toFixed(2);
-    } else {
-        return "0.00";
-    }
-});
 
 const showPreview = ref(false);
 
@@ -455,21 +293,7 @@ const tableColumns = createOrderColumns({
         showDeliveryModal.value = true;
     },
     payDeliver(row) {
-        paymentsTotal.value = parseFloat(row.amount);
-        if (
-            !settingsStore.business_settings?.till?.delivery_affects_till &&
-            row.order_type === "D"
-        ) {
-            paymentsTotal.value -= parseFloat(row.delivery_info?.amount || 0);
-        }
-        currentOrder.value.order_id = row.id;
-        currentOrder.value.sale_id = row.sale_id;
-        payments.value = [
-            {
-                payment_method: Number(row.payment_method),
-                amount: String(paymentsTotal.value.toFixed(2))
-            }
-        ];
+        orderToCharge.value = row;
         showPayments.value = true;
     },
     async printOrder(row) {

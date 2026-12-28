@@ -33,11 +33,11 @@
         <n-select placeholder="" :options="paymentConditionOptions" v-model:value="sale.payment_condition" />
       </n-form-item-gi>
       <n-form-item-gi :span="6" label="Fecha">
-        <n-date-picker class="w-100" v-model:formatted-value="sale.date_sale" type="datetime" />
+        <date-picker type="datetime" title="Fecha de emisión" look-back v-model:formatted-value="sale.date_sale" />
       </n-form-item-gi>
       <n-form-item-gi v-if="isCredit" :span="4" label="Fecha de vencimiento" path="expiration_sale">
-        <n-date-picker class="w-100" v-model:formatted-value="sale.expiration_sale" type="date" format="dd/MM/yyyy"
-          value-format="dd/MM/yyyy" :is-date-disabled="disableExpirationDate" />
+        <date-picker title="Fecha de vencimiento" hint="¿Hasta cuándo puede pagar el cliente?"
+          :is-date-disabled="disableExpirationDate" v-model:formatted-value="sale.expiration_sale" />
       </n-form-item-gi>
       <n-form-item-gi :span="4">
         <n-checkbox placeholder="" v-model:checked="sale.by_consumption" :disabled="isCredit">Por consumo</n-checkbox>

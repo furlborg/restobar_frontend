@@ -43,7 +43,7 @@
             </n-space>
           </div>
 
-          <n-date-picker v-model:value="dateRange" type="daterange" :shortcuts="dateShortcuts" clearable
+          <date-range-picker v-model:value="dateRange" type="daterange" :shortcuts="dateShortcuts" clearable
             @update:value="loadDashboardData" style="min-width: 280px; max-width: 100%;" class="dashboard-date-picker" />
         </n-space>
       </n-space>

@@ -25,13 +25,9 @@
                 </div>
 
                 <div v-show="showFilters" class="filters">
-                    <div><label>Desde</label>
-                        <n-date-picker v-model:formatted-value="filters.start_date" type="date" value-format="yyyy-MM-dd"
-                            format="dd/MM/yyyy" size="small" @update:formatted-value="applyFilters" />
-                    </div>
-                    <div><label>Hasta</label>
-                        <n-date-picker v-model:formatted-value="filters.end_date" type="date" value-format="yyyy-MM-dd"
-                            format="dd/MM/yyyy" size="small" @update:formatted-value="applyFilters" />
+                    <div><label>Fechas</label>
+                        <date-range-picker :formatted-value="[filters.start_date, filters.end_date]"
+                            value-format="yyyy-MM-dd" size="small" @update:formatted-value="applyDates" />
                     </div>
                     <div><label>Motivo</label>
                         <n-select v-model:value="filters.free_reason" :options="reasonOptions" size="small"
@@ -250,6 +246,11 @@ const reload = () => loadList();
 const applyFilters = () => {
     page.value = 1;
     loadList();
+};
+const applyDates = ([start, end]) => {
+    filters.value.start_date = start;
+    filters.value.end_date = end;
+    applyFilters();
 };
 const goTo = (target) => {
     page.value = Math.min(Math.max(target, 1), pageCount.value);
