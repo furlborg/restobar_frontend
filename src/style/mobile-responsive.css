@@ -62,7 +62,7 @@
     row-gap: 12px;
   }
 
-  .layout-content-main .n-form.n-form--inline .n-date-picker {
+  .layout-content-main .n-form.n-form--inline .date-range-picker {
     min-width: 240px;
   }
 
@@ -75,66 +75,5 @@
   .layout-content-main .n-card > .n-card-header .n-card-header__extra > .n-space {
     justify-content: flex-end !important;
     gap: 8px !important;
-  }
-}
-
-/* ==================================================== */
-/* CALENDARIO DE RANGO EN CELULAR Y TABLET              */
-/* Naive pone dos meses lado a lado (581px): el botón    */
-/* "Confirmar" quedaba fuera de la pantalla y no se      */
-/* podía buscar. Aquí va un solo mes y centrado.         */
-/* ==================================================== */
-@media (max-width: 768px), (pointer: coarse) {
-  .v-binder-follower-content:has(> .n-date-panel--daterange),
-  .v-binder-follower-content:has(> .n-date-panel--datetimerange) {
-    position: fixed !important;
-    top: 50% !important;
-    left: 50% !important;
-    width: max-content !important;
-    transform: translate(-50%, -50%) !important;
-  }
-
-  .n-date-panel.n-date-panel--daterange,
-  .n-date-panel.n-date-panel--datetimerange {
-    width: min(320px, calc(100vw - 16px));
-    max-height: calc(100vh - 16px);
-    margin: 0;
-    overflow-y: auto;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "header" "left-calendar" "footer" "action";
-  }
-
-  /* El rango se elige completo en el primer mes, avanzando con las flechas */
-  .n-date-panel--daterange .n-date-panel-calendar--end,
-  .n-date-panel--datetimerange .n-date-panel-calendar--end,
-  .n-date-panel--daterange .n-date-panel__vertical-divider,
-  .n-date-panel--datetimerange .n-date-panel__vertical-divider {
-    display: none;
-  }
-
-  /* Fecha y hora: inicio en una fila y fin en la otra */
-  .n-date-panel--datetimerange .n-date-panel-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px;
-  }
-
-  .n-date-panel--datetimerange .n-date-panel-header > * {
-    width: auto;
-    margin-right: 0 !important;
-  }
-
-  .n-date-panel--daterange .n-date-panel-actions,
-  .n-date-panel--datetimerange .n-date-panel-actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    row-gap: 8px;
-  }
-
-  .n-date-panel--daterange .n-date-panel-actions .n-button,
-  .n-date-panel--datetimerange .n-date-panel-actions .n-button {
-    height: 36px;
-    padding: 0 14px;
-    font-size: 14px;
   }
 }

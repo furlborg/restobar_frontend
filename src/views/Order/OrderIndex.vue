@@ -19,8 +19,7 @@
                 <n-form>
                     <n-grid responsive="screen" cols="6 s:6 m:12 l:12 xl:24 2xl:24" :x-gap="12">
                         <n-form-item-gi label="Fecha" :span="6">
-                            <date-range-picker type="datetimerange" v-model:formatted-value="filterParams.created"
-                                format="dd/MM/yyyy HH:mm:ss" clearable />
+                            <date-range-picker v-model:formatted-value="filterParams.created" clearable />
                         </n-form-item-gi>
                         <n-form-item-gi label="Tipo" :span="4">
                             <n-space>
@@ -106,7 +105,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useMessage } from "naive-ui";
-import { set, format } from "date-fns";
+import { format } from "date-fns";
 import DetailsModal from "./components/DetailsModal";
 import DeliveryModal from "./components/DeliveryModal";
 import TicketPreview from "./components/TicketPreview";
@@ -146,21 +145,11 @@ const orders = ref([]);
 const idOrder = ref(0);
 const delivery = ref({});
 const showFilters = ref(false);
-const today = set(new Date(Date.now()), {
-    hours: 0,
-    minutes: 0,
-    seconds: 0
-});
+const today = new Date();
 
 
 const filterParams = ref({
-    created: [
-        format(today, "dd/MM/yyyy HH:mm:ss"),
-        format(
-            set(today, { hours: 23, minutes: 59, seconds: 59 }),
-            "dd/MM/yyyy HH:mm:ss"
-        )
-    ],
+    created: [format(today, "dd/MM/yyyy"), format(today, "dd/MM/yyyy")],
     take_aways:
         settingsStore.business_settings?.order?.default_filters?.some(
             (filter) => filter === "P"
@@ -177,13 +166,7 @@ const filterParams = ref({
 });
 const pagination = ref({
     pageSearchParams: {
-        created: [
-            format(today, "dd/MM/yyyy HH:mm:ss"),
-            format(
-                set(today, { hours: 23, minutes: 59, seconds: 59 }),
-                "dd/MM/yyyy HH:mm:ss"
-            )
-        ],
+        created: [format(today, "dd/MM/yyyy"), format(today, "dd/MM/yyyy")],
         take_aways: true,
         tables: true,
         deliverys: true,
@@ -301,25 +284,13 @@ const performFilter = async () => {
 };
 
 const refreshTable = async () => {
-    filterParams.value.created = [
-        format(today, "dd/MM/yyyy HH:mm:ss"),
-        format(
-            set(today, { hours: 23, minutes: 59, seconds: 59 }),
-            "dd/MM/yyyy HH:mm:ss"
-        )
-    ];
+    filterParams.value.created = [format(today, "dd/MM/yyyy"), format(today, "dd/MM/yyyy")];
     filterParams.value.take_aways = true;
     filterParams.value.tables = true;
     filterParams.value.deliverys = true;
     filterParams.value.status = null;
     pagination.value.pageSearchParams = {
-        created: [
-            format(today, "dd/MM/yyyy HH:mm:ss"),
-            format(
-                set(today, { hours: 23, minutes: 59, seconds: 59 }),
-                "dd/MM/yyyy HH:mm:ss"
-            )
-        ],
+        created: [format(today, "dd/MM/yyyy"), format(today, "dd/MM/yyyy")],
         take_aways: true,
         tables: true,
         deliverys: true,

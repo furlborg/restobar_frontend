@@ -35,9 +35,7 @@
         >
           <n-form-item-gi label="Fecha" :span="6">
             <date-range-picker
-              type="datetimerange"
               v-model:formatted-value="filterParams.created"
-              format="dd/MM/yyyy HH:mm:ss"
               clearable
             />
           </n-form-item-gi>

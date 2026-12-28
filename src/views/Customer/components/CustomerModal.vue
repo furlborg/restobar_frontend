@@ -43,8 +43,8 @@
                 <n-input v-model:value="customer.email" placeholder="" />
               </n-form-item-gi>
               <n-form-item-gi label="Fecha de Nacimiento" path="birthdate" :span="4">
-                <n-date-picker v-model:formatted-value="customer.birthdate" type="date" placeholder=""
-                  :disabled="customer.doc_type === '6'" clearable></n-date-picker>
+                <date-picker v-model:formatted-value="customer.birthdate" title="Fecha de nacimiento" placeholder=""
+                  year-select look-back :disabled="customer.doc_type === '6'" clearable />
               </n-form-item-gi>
               <n-form-item-gi label="Teléfono" :span="4">
                 <n-input v-model:value="customer.phone" :maxlength="12" placeholder="" @keypress="isNumber($event)" />

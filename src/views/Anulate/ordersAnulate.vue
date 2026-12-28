@@ -22,13 +22,9 @@
         <n-collapse-transition class="mt-4" :show="showFilters">
             <n-form>
                 <n-grid responsive="screen" cols="6 s:6 m:12 l:12 xl:24 2xl:24" :x-gap="12">
-                    <n-form-item-gi label="Fecha Desde" :span="2">
-                        <n-date-picker type="date" v-model:formatted-value="filterParams.date_after" format="dd/MM/yyyy"
-                            value-format="dd/MM/yyyy" clearable />
-                    </n-form-item-gi>
-                    <n-form-item-gi label="Fecha Hasta" :span="2">
-                        <n-date-picker type="date" v-model:formatted-value="filterParams.date_before"
-                            format="dd/MM/yyyy" value-format="dd/MM/yyyy" clearable />
+                    <n-form-item-gi label="Fechas" :span="4">
+                        <date-range-picker :formatted-value="[filterParams.date_after, filterParams.date_before]"
+                            clearable @update:formatted-value="setDates" />
                     </n-form-item-gi>
                     <n-form-item-gi label="T. de Anulación" :span="2">
                         <n-select :options="typeCancellation" v-model:value="filterParams.canceled_type" clearable />
@@ -130,6 +126,10 @@ const pagination = ref({
         });
     }
 });
+
+const setDates = (dates) => {
+    [filterParams.value.date_after, filterParams.value.date_before] = dates ?? [null, null];
+};
 
 const performFilter = async () => {
     isTableLoading.value = true;

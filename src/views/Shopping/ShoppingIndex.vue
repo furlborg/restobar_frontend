@@ -24,7 +24,7 @@
             <n-input placeholder="" />
           </n-form-item-gi>
           <n-form-item-gi :span="2" label="Fecha compra">
-            <n-date-picker class="w-100" type="date" placeholder="" />
+            <date-picker title="Fecha de compra" placeholder="" look-back />
           </n-form-item-gi>
         </n-grid>
       </n-form>

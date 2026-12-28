@@ -4,6 +4,7 @@ import router from "./router";
 import { store } from "./store";
 import { naive } from "./plugins/naive";
 import { OhVueIcon } from "@/plugins/icon";
+import DatePicker from "@/components/DatePicker.vue";
 import DateRangePicker from "@/components/DateRangePicker.vue";
 import {
   setupNumericOnlyGuards,
@@ -40,6 +41,7 @@ setupNumericOnlyGuards();
 addIcons(MdMonetizationonRound, MdCalculateRound, MdSendRound);
 
 app.component("v-icon", OhVueIcon);
+app.component("date-picker", DatePicker);
 app.component("date-range-picker", DateRangePicker);
 app.directive("numeric-only", numericOnlyDirective);
 

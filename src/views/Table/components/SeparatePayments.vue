@@ -138,14 +138,12 @@
 
             <div v-if="sale.payment_condition === 2" class="customer-address-field">
               <n-form-item label="Fecha de vencimiento" path="expiration_sale" class="mb-0">
-                <n-date-picker
-                  class="w-100"
-                  type="date"
-                  format="dd/MM/yyyy"
-                  value-format="dd/MM/yyyy"
+                <date-picker
+                  title="Fecha de vencimiento"
+                  hint="¿Hasta cuándo puede pagar el cliente?"
                   :is-date-disabled="isExpirationDateDisabled"
-                  v-model:formatted-value="sale.expiration_sale"
                   size="small"
+                  v-model:formatted-value="sale.expiration_sale"
                 />
               </n-form-item>
               <div class="due-chips">

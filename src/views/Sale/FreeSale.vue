@@ -68,12 +68,13 @@
               placeholder="" />
           </n-form-item-gi>
           <n-form-item-gi :span="2" label="Fecha" path="date_sale">
-            <n-date-picker class="w-100" type="datetime" format="dd/MM/yyyy HH:mm:ss" value-format="dd/MM/yyyy HH:mm:ss"
-              :is-date-disabled="dateDisabled" v-model:formatted-value="sale.date_sale" />
+            <date-picker type="datetime" title="Fecha de emisión" hint="¿Con qué fecha y hora sale el comprobante?"
+              :shortcuts="saleDateShortcuts" look-back :is-date-disabled="dateDisabled"
+              v-model:formatted-value="sale.date_sale" />
           </n-form-item-gi>
           <n-form-item-gi v-if="sale.payment_condition === 2" :span="2" label="Fecha vencimiento" path="due_date">
-            <n-date-picker class="w-100" type="datetime" format="dd/MM/yyyy HH:mm:ss" value-format="dd/MM/yyyy HH:mm:ss"
-              v-model:formatted-value="sale.due_date" :is-date-disabled="dueDateDisabled" />
+            <date-picker type="datetime" title="Fecha de vencimiento" hint="¿Hasta cuándo puede pagar el cliente?"
+              :is-date-disabled="dueDateDisabled" v-model:formatted-value="sale.due_date" />
           </n-form-item-gi>
           <n-form-item-gi v-if="sale.payment_condition === 1" label="Método Pago">
             <n-select v-model:value="sale.payment_method" :options="saleStore.getPaymentMethodsOptions" filterable />
@@ -1282,6 +1283,12 @@ export default defineComponent({
       return ts < minDate.getTime();
     };
 
+    // Los tres días hacia atrás que permite `dateDisabled`
+    const saleDateShortcuts = ["Hoy", "Ayer", "Anteayer"].map((label, days) => ({
+      label,
+      day: () => addDays(startOfDay(new Date()), -days),
+    }));
+
     const customerDocument = ref("");
 
     const autoCreateCustomer = () => {
@@ -1377,6 +1384,7 @@ export default defineComponent({
       evalPayments,
       currentPaymentsAmount,
       dateDisabled,
+      saleDateShortcuts,
       dueDateDisabled,
       getAfcShort,
       getAfcColor,

@@ -149,14 +149,12 @@
                 <!-- Fecha de vencimiento si es crédito -->
                 <div v-if="localPaymentCondition === 2" class="mt-2">
                   <n-form-item label="Fecha de vencimiento" path="expiration_sale" class="mb-0">
-                    <n-date-picker
-                      class="w-100"
-                      type="date"
-                      format="dd/MM/yyyy"
-                      value-format="dd/MM/yyyy"
+                    <date-picker
+                      title="Fecha de vencimiento"
+                      hint="¿Hasta cuándo puede pagar el cliente?"
                       :is-date-disabled="isExpirationDateDisabled"
-                      :formatted-value="sale.expiration_sale"
                       size="small"
+                      :formatted-value="sale.expiration_sale"
                       @update:formatted-value="handleExpirationChange"
                     />
                   </n-form-item>

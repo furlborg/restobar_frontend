@@ -48,7 +48,6 @@
         <n-gi span="2">
           <date-range-picker
             type="daterange"
-            placeholder="Buscar..."
             @update:value="updateDateRange"
             clearable
           />
