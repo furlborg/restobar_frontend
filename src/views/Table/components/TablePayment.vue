@@ -522,6 +522,7 @@ import { useFreeSaleAuthorization } from "@/composables/useFreeSaleAuthorization
 import { round2 } from "@/utils/money";
 import FreeAuthModal from "@/components/FreeOperation/FreeAuthModal.vue";
 import { isFreeAffectation, isTaxedFreeAffectation } from "@/utils/freeOperations";
+import { afterPaymentRoute } from "@/utils/orderCharge";
 import { chargedTaxTotals, resolveIgvRate, sumTaxedLines } from "@/utils/igv";
 
 const router = useRouter();
@@ -530,7 +531,7 @@ const userStore = useUserStore();
 
 const handlePaymentDone = () => {
   const isWaiter = userStore.user?.role === 'MOZO' || route.matched.some(r => r.name === 'WaiterMode');
-  router.push({ name: isWaiter ? 'WHome' : 'TableHome' });
+  router.push(afterPaymentRoute(route.query, isWaiter ? 'WHome' : 'TableHome'));
 };
 const tableStore = useTableStore();
 const orderStore = useOrderStore();

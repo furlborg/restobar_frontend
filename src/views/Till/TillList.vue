@@ -137,6 +137,8 @@
       :orders="pendingOrders"
       :total="pendingTotal"
       :is-loading="isLoadingPending"
+      :id-till="idTill"
+      :expanded="pendingExpanded"
       @refresh="loadPending"
       @close-till="continueClosure"
     />
@@ -152,7 +154,7 @@
 
 <script>
 import { defineComponent, ref, onMounted } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import TillApertureModal from "./components/TillApertureModal";
 import TillClosureModal from "./components/TillClosureModal";
 import PendingOrdersModal from "./components/PendingOrdersModal.vue";
@@ -174,11 +176,12 @@ export default defineComponent({
   },
   setup() {
     const router = useRouter();
+    const route = useRoute();
     const settingsStore = useSettingsStore();
     const businessStore = useBusinessStore();
     const userStore = useUserStore();
     const { reportOptions, selectReport } = useTillReports();
-    const { startClosure, showClosureModal, ...closure } = useTillClosure();
+    const { startClosure, resumePending, showClosureModal, ...closure } = useTillClosure();
     const isTableLoading = ref(false);
     const showApertureModal = ref(false);
     const showFilters = ref(false);
@@ -294,6 +297,12 @@ export default defineComponent({
     };
 
     onMounted(async () => {
+      const pendingTill = Number(route.query.pending);
+      if (pendingTill) {
+        // Se limpia la dirección: recargar la página no debe volver a abrir la lista.
+        router.replace({ name: "TillList" });
+        resumePending(pendingTill);
+      }
       await loadTills();
     });
 
