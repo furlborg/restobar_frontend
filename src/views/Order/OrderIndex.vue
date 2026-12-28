@@ -15,6 +15,15 @@
                     </n-button>
                 </div>
             </n-space>
+            <n-alert v-if="pendingFromOtherDays && !showingAllPending" class="mt-2" type="warning" :show-icon="false">
+                <n-space align="center" justify="space-between">
+                    <span>
+                        {{ pendingFromOtherDays === 1 ? "Hay 1 pedido" : `Hay ${pendingFromOtherDays} pedidos` }}
+                        sin cobrar de otros días.
+                    </span>
+                    <n-button type="warning" size="small" secondary @click="showAllPending">Ver pendientes</n-button>
+                </n-space>
+            </n-alert>
             <n-collapse-transition class="mt-2" :show="showFilters">
                 <n-form>
                     <n-grid responsive="screen" cols="6 s:6 m:12 l:12 xl:24 2xl:24" :x-gap="12">
@@ -48,23 +57,25 @@
         <ticket-preview v-model:show="showPreview" :data="ticketData" />
         <!-- Anular pedido: motivo/destino por ítem y credencial personal (FLZ-MER-08, FLZ-SEC-03). -->
         <CancelOrderModal v-model:show="cancelOrder.show" :table-id="cancelOrder.tableId" :order-id="cancelOrder.orderId"
-            @cancelled="pagination.onChange(pagination.page)" />
+            @cancelled="reloadPage" />
         <!-- Details Modal -->
         <details-modal v-model:show="showDetailsModal" :id-order="idOrder" @update:show="onCloseModal" />
         <!-- Details Modal -->
         <delivery-modal v-model:show="showDeliveryModal" :delivery="delivery" @update:show="onCloseModal" />
         <charge-order-modal v-model:show="showPayments" :order="orderToCharge"
-            @settled="pagination.onChange(pagination.page)" />
+            @settled="reloadPage" />
     </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { computed, ref, onMounted } from "vue";
 import { format } from "date-fns";
 import DetailsModal from "./components/DetailsModal";
 import DeliveryModal from "./components/DeliveryModal";
 import ChargeOrderModal from "./components/ChargeOrderModal.vue";
 import TicketPreview from "./components/TicketPreview";
+import { usePendingFromOtherDays } from "./usePendingFromOtherDays";
+import { ORDER_STATUS_PENDING } from "@/utils/orderCharge";
 import { detailsForReprint } from "@/utils/orderReprint";
 import { createOrderColumns } from "@/utils/constants";
 import { useBusinessStore } from "@/store/modules/business";
@@ -246,7 +257,28 @@ const refreshTable = async () => {
         status: null
     };
     pagination.value.page = 1;
+    refreshPendingCount();
     await loadOrders();
+};
+
+const { pendingFromOtherDays, loadPendingCount } = usePendingFromOtherDays();
+const refreshPendingCount = () => loadPendingCount([format(today, "dd/MM/yyyy"), format(today, "dd/MM/yyyy")]);
+const showingAllPending = computed(() => {
+    const applied = pagination.value.pageSearchParams;
+    return !applied.created && applied.status === ORDER_STATUS_PENDING;
+});
+
+const showAllPending = async () => {
+    filterParams.value = {
+        created: null, take_aways: true, tables: true, deliverys: true, status: ORDER_STATUS_PENDING
+    };
+    showFilters.value = true;
+    await performFilter();
+};
+
+const reloadPage = () => {
+    refreshPendingCount();
+    return pagination.value.onChange(pagination.value.page);
 };
 
 const statusOptions = [
@@ -272,6 +304,7 @@ const onCloseModal = () => {
 const cancelOrder = ref({ show: false, tableId: null, orderId: null });
 
 onMounted(async () => {
+    refreshPendingCount();
     await loadOrders();
 });
 

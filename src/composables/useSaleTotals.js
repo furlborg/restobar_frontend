@@ -65,14 +65,6 @@ export function useSaleTotals() {
     };
   });
 
-  // Summary for display
-  const summary = computed(() => ({
-    subtotal: round2(productTotal.value + menuTotal.value - taxBreakdown.value.igv),
-    igv: taxBreakdown.value.igv,
-    icbper: taxBreakdown.value.icbper,
-    total: grandTotal.value
-  }));
-
   // Item counts
   const itemCounts = computed(() => {
     const payload = salePayload.value;
@@ -157,7 +149,6 @@ export function useSaleTotals() {
     menuTotal,
     grandTotal,
     taxBreakdown,
-    summary,
 
     // Counts
     itemCounts,

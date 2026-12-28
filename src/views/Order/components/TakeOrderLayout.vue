@@ -95,7 +95,7 @@
         </n-space>
       </template>
     </n-modal>
-    <n-modal :class="getModalClass" preset="card" v-model:show="ui.showPayments" title="Realizar venta"
+    <n-modal class="modal-compact" preset="card" v-model:show="ui.showPayments" title="Realizar venta"
       :mask-closable="false" closable @close="sale.payments = null">
       <n-space justify="space-between">
         <n-tag type="info">Total: S/. {{ ui.showPayments ? sale.amount : null }}</n-tag>
@@ -158,6 +158,7 @@ import { useSettingsStore } from "@/store/modules/settings";
 import { useGenericsStore } from "@/store/modules/generics";
 import { useUserStore } from "@/store/modules/user";
 import { useSaleTotals } from "@/composables/useSaleTotals";
+import { totalToCharge } from "@/utils/checkout";
 import { useOrderProcessing } from "@/composables/useOrderProcessing";
 import { useFreeSaleAuthorization } from "@/composables/useFreeSaleAuthorization";
 import FreeAuthModal from "@/components/FreeOperation/FreeAuthModal.vue";
@@ -179,7 +180,7 @@ const settingsStore = useSettingsStore();
 const userStore = useUserStore();
 const route = useRoute();
 const router = useRouter();
-const { grandTotal, taxBreakdown, summary } = useSaleTotals();
+const { grandTotal, taxBreakdown } = useSaleTotals();
 const { processTakeAwayOrder, processCreateOrder } = useOrderProcessing();
 
 // Estado UI agrupado en objeto reactivo para mejor organización
@@ -218,7 +219,8 @@ const whatsappNumber = ref("");
 const customerDocument = ref("");
 
 // Usar el composable para obtener los totales correctos incluyendo menús
-const subTotal = computed(() => summary.value.subtotal);
+// Con IGV incluido, igual que en el cobro de mesa.
+const subTotal = grandTotal;
 const icbper = computed(() => taxBreakdown.value.icbper);
 const totalGRV = computed(() => taxBreakdown.value.taxed);
 const totalEXN = computed(() => taxBreakdown.value.exempt);
@@ -299,10 +301,12 @@ const {
 
 // Sincroniza los totales del objeto sale con los cálculos de useSaleTotals
 const syncSaleTotals = () => {
-  const dsct = parseFloat(totalDSCT.value) || 0;
-  const others = parseFloat(sale.value.other_charges) || 0;
-  const icbperAmount = parseFloat(icbper.value || 0);
-  const calculatedAmount = Math.max(0, grandTotal.value + icbperAmount + others - dsct);
+  const calculatedAmount = totalToCharge({
+    subtotal: subTotal.value,
+    icbper: icbper.value,
+    otherCharges: sale.value.other_charges,
+    discount: totalDSCT.value,
+  });
 
   Object.assign(sale.value, {
     amount: calculatedAmount.toFixed(2),

@@ -8,8 +8,11 @@ import {
   conditionPatch,
   expirationRule,
   quickCashOptions,
+  totalToCharge,
 } from "./checkout.js";
 import { chargeHint, dueDateInDays, validateCreditCustomer } from "./creditCustomer.js";
+
+import { chargedTaxTotals } from "./igv.js";
 
 const dni = { id: 5, doc_type: "1", doc_num: "12345678" };
 const ruc = { id: 6, doc_type: "6", doc_num: "20123456789" };
@@ -100,4 +103,24 @@ test("chargeHint sigue coherente con canCharge", () => {
   assert.match(chargeHint({ ...base, given: "5.00", amount: "11.80" }), /Falta S\/ 6\.80/);
   assert.equal(chargeHint({ ...base, isCredit: true, given: "0.00", amount: "50", customerId: 5, customer: dni, expiration: "15/11/2026" }), "");
   assert.equal(validateCreditCustomer({ customerId: 5, customer: dni, invoiceType: 3 }), true);
+});
+
+test("totalToCharge cobra el IGV: base + IGV + exonerado da el total", () => {
+  const line = (price_sale, quantity, product_affectation) => ({ price_sale, quantity, product_affectation });
+  const cases = [
+    [[line(8.5, 7, 10), line(2, 1, 20)], 2, 61.5], // Para llevar: cobraba 53.74
+    [[line(8.5, 1, 10)], 0, 8.5], // Delivery: cobraba 7.39
+    [[line(2, 3, 20)], 6, 6],
+  ];
+  for (const [lines, exempt, expected] of cases) {
+    const subtotal = lines.reduce((sum, l) => sum + l.price_sale * l.quantity, 0);
+    const { base, igv } = chargedTaxTotals(lines, 0.15);
+    assert.equal(totalToCharge({ subtotal }), expected);
+    assert.equal(cents(base) + cents(igv) + cents(exempt), cents(expected));
+  }
+});
+
+test("totalToCharge suma bolsa y cargos, resta el descuento y nunca es negativo", () => {
+  assert.equal(totalToCharge({ subtotal: 61.5, icbper: 0.5, otherCharges: "3.00", discount: "5.00" }), 60);
+  assert.equal(totalToCharge({ subtotal: 10, discount: 12 }), 0);
 });

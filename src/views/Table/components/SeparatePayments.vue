@@ -488,11 +488,7 @@
         </div>
       </div>
     </n-spin>
-    <n-modal :class="{
-      'w-100': genericsStore.device === 'mobile',
-      'w-50': genericsStore.device === 'tablet',
-      'w-25': genericsStore.device === 'desktop',
-    }" preset="card" v-model:show="showPayments" title="Realizar venta" :mask-closable="false" closable
+    <n-modal class="modal-compact" preset="card" v-model:show="showPayments" title="Realizar venta" :mask-closable="false" closable
       @close="sale.payments = null">
       <n-space justify="space-between">
         <n-tag type="info">Total: S/. {{ showPayments ? total : null }}</n-tag>
@@ -583,7 +579,8 @@ import {
   isTaxedFreeAffectation,
 } from "@/utils/freeOperations";
 import { chargedTaxTotals, resolveIgvRate, sumTaxedLines } from "@/utils/igv";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import { afterPaymentRoute } from "@/utils/orderCharge";
 
 export default defineComponent({
   name: "SeparatePayments",
@@ -615,6 +612,7 @@ export default defineComponent({
     const payment_amount = ref(parseFloat(0).toFixed(2));
     const saleForm = ref();
     const router = useRouter();
+    const route = useRoute();
     const wasFullPayment = ref(false);
     const changing = computed(() => {
       return sale.value.given_amount > total.value
@@ -1237,7 +1235,7 @@ export default defineComponent({
       emit("success");
       emit("update:show", false);
       if (wasFullPayment.value) {
-        router.push({ name: "TableHome" });
+        router.push(afterPaymentRoute(route.query));
       }
     };
 

@@ -1,10 +1,6 @@
 <template>
     <!-- Cobro de un pedido pendiente (delivery o para llevar). Lo usan Pedidos y el cierre de caja. -->
-    <n-modal :class="{
-        'w-100': genericsStore.device === 'mobile',
-        'w-50': genericsStore.device === 'tablet',
-        'w-25': genericsStore.device === 'desktop',
-    }" preset="card" :show="show" title="Realizar venta" :mask-closable="false" closable
+    <n-modal class="modal-compact" preset="card" :show="show" title="Realizar venta" :mask-closable="false" closable
         @update:show="(value) => !value && close()">
         <n-space justify="space-between">
             <n-tag type="info">Total: S/. {{ total.toFixed(2) }}</n-tag>
@@ -37,7 +33,6 @@ import { computed, ref, watch } from "vue";
 import { useMessage } from "naive-ui";
 import { useSaleStore } from "@/store/modules/sale";
 import { useSettingsStore } from "@/store/modules/settings";
-import { useGenericsStore } from "@/store/modules/generics";
 import { updateOrderStatus } from "@/api/modules/orders";
 import { sendSale } from "@/api/modules/sales";
 import { amountToCharge, canConfirmPayments, missingAmount, paidAmount } from "@/utils/orderCharge";
@@ -55,7 +50,6 @@ const emit = defineEmits(["update:show", "settled"]);
 const message = useMessage();
 const saleStore = useSaleStore();
 const settingsStore = useSettingsStore();
-const genericsStore = useGenericsStore();
 const isCharging = ref(false);
 const payments = ref([]);
 const total = ref(0);

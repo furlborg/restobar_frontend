@@ -14,6 +14,14 @@ const INVOICE_TYPE_NOTA_VENTA = 80;
 export const cents = (value) => Math.round((Number(value) || 0) * 100);
 
 /**
+ * Total a cobrar. `subtotal` es la suma de los precios, que ya incluyen IGV: partir de la base sin IGV
+ * cobra de menos.
+ */
+export function totalToCharge({ subtotal = 0, icbper = 0, otherCharges = 0, discount = 0 }) {
+  return Math.max(0, cents(subtotal) + cents(icbper) + cents(otherCharges) - cents(discount)) / 100;
+}
+
+/**
  * Billetes de atajo para el pago recibido: hasta 3 billetes mayores al total.
  * Desde S/ 200 ofrece también el siguiente múltiplo de 100 y 50 más.
  */
