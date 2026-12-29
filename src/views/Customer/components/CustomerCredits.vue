@@ -15,13 +15,13 @@
       <n-input v-if="filters.status === 'C'" class="me-1" v-model:value="filters.document" placeholder="Documento"
         clearable @update:value="
           (v) => {
-            payment = { payment_method: 1, amount: null };
+            resetPayment();
             debouncedLoadCredits(v);
           }
         " />
       <n-select class="me-1" v-model:value="filters.status" placeholder="Estado" :options="statusOptions" @update:value="
         (v) => {
-          payment = { payment_method: 1, amount: null };
+          resetPayment();
           debouncedLoadCredits(v);
         }
       " />
@@ -180,11 +180,7 @@ const loadCredits = async () => {
             curVal.pending_amount = pending_amount;
             return acc;
           }, 0);
-        } else {
-          credit.paid_amount = 0;
-          credit.pending_amount = credit.amount;
         }
-        // credit.pending_amount = credit.amount - credit.paid_amount;
       });
     })
     .catch((error) => {
@@ -222,6 +218,12 @@ const payment = ref({
 
 const selectedCredits = ref([]);
 
+// Sin borrar las marcas, el siguiente pago volvería a enviar ventas ya pagadas y el servidor lo rechaza.
+const resetPayment = () => {
+  payment.value = { payment_method: 1, amount: null };
+  selectedCredits.value = [];
+};
+
 const generateAmountFromChecked = (rows) => {
   selectedCredits.value = rows;
   const selected = credits.value.filter((r) => rows.includes(r.id));
@@ -238,10 +240,7 @@ const generatePayment = async () => {
       if (response.status === 201) {
         message.success("Pago efectuado!");
         loadCredits();
-        payment.value = {
-          payment_method: 1,
-          amount: null,
-        };
+        resetPayment();
         emit("success", response.data);
       }
     })
