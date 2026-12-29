@@ -38,6 +38,7 @@ import { useTillStore } from "@/store/modules/till";
 import { useSaleStore } from "@/store/modules/sale";
 import { getCustomerCredits, payCustomerCredits } from "@/api/modules/customer";
 import { debounce } from "lodash";
+import { sumLines } from "@/utils/money";
 
 // export default defineComponent({
 //   name: "CustomerCredits",
@@ -223,9 +224,8 @@ const selectedCredits = ref([]);
 
 const generateAmountFromChecked = (rows) => {
   selectedCredits.value = rows;
-  payment.value.amount = credits.value
-    .filter((r) => selectedCredits.value.includes(r.id))
-    .reduce((acc, curVal) => (acc += curVal.pending_amount), 0);
+  const selected = credits.value.filter((r) => rows.includes(r.id));
+  payment.value.amount = sumLines(selected, (credit) => credit.pending_amount);
 };
 
 const generatePayment = async () => {
