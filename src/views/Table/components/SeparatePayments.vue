@@ -148,14 +148,14 @@
               </n-form-item>
               <div class="due-chips">
                 <button
-                  v-for="days in DUE_DAY_SHORTCUTS"
-                  :key="days"
+                  v-for="term in DUE_SHORTCUTS"
+                  :key="term.label"
                   type="button"
                   class="due-chip"
-                  :class="{ active: sale.expiration_sale === dueDateInDays(days) }"
-                  @click="sale.expiration_sale = dueDateInDays(days)"
+                  :class="{ active: sale.expiration_sale === dueDateAfter(term) }"
+                  @click="sale.expiration_sale = dueDateAfter(term)"
                 >
-                  {{ days }} días
+                  {{ term.label }}
                 </button>
               </div>
             </div>
@@ -547,7 +547,7 @@ import { useOrderStore } from "@/store/modules/order";
 import { useSaleStore } from "@/store/modules/sale";
 import { useGenericsStore } from "@/store/modules/generics";
 import { saleRules } from "@/utils/constants";
-import { firstFormError, chargeHint, dueDateInDays, DUE_DAY_SHORTCUTS } from "@/utils/creditCustomer";
+import { firstFormError, chargeHint, dueDateAfter, DUE_SHORTCUTS } from "@/utils/creditCustomer";
 import {
   buildCustomerRule,
   canCharge,
@@ -1413,8 +1413,8 @@ export default defineComponent({
       setCondition,
       isExpirationDateDisabled,
       chargeHintText,
-      dueDateInDays,
-      DUE_DAY_SHORTCUTS,
+      dueDateAfter,
+      DUE_SHORTCUTS,
       isDecimal,
       loading,
       saleForm,

@@ -1,4 +1,4 @@
-import { DNI_THRESHOLD, DEFAULT_DUE_DAYS, dueDateInDays, validateCreditCustomer } from "./creditCustomer.js";
+import { DNI_THRESHOLD, DEFAULT_DUE_TERM, dueDateAfter, validateCreditCustomer } from "./creditCustomer.js";
 
 /**
  * Lógica de cobro compartida por las pantallas de cobro (mesa, para llevar, dividir cuenta).
@@ -66,13 +66,13 @@ export function canCharge({ hasItems = true, isCredit = false, given = 0, amount
 
 /**
  * Cambios que produce pasar a contado o crédito: contado recibe el total, crédito recibe 0 y
- * propone vencimiento a 30 días; contado no lleva vencimiento ni pago múltiple.
+ * propone vencimiento a 1 mes; contado no lleva vencimiento ni pago múltiple.
  */
 export function conditionPatch({ condition, total, expiration = null }) {
   const isCredit = Number(condition) === 2;
   return {
     given_amount: Number(condition) === 1 ? total : "0.00",
-    expiration_sale: isCredit ? expiration || dueDateInDays(DEFAULT_DUE_DAYS) : null,
+    expiration_sale: isCredit ? expiration || dueDateAfter(DEFAULT_DUE_TERM) : null,
     clearMultiple: Number(condition) !== 1,
   };
 }

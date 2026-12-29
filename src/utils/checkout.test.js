@@ -10,7 +10,7 @@ import {
   quickCashOptions,
   totalToCharge,
 } from "./checkout.js";
-import { chargeHint, dueDateInDays, validateCreditCustomer } from "./creditCustomer.js";
+import { DEFAULT_DUE_TERM, chargeHint, dueDateAfter, validateCreditCustomer } from "./creditCustomer.js";
 
 import { chargedTaxTotals } from "./igv.js";
 
@@ -57,14 +57,20 @@ test("canCharge: cambiar de método de pago en crédito no bloquea (given sigue 
   assert.equal(canCharge({ isCredit: true, given: "0.00", amount: "50.00" }), true);
 });
 
-test("conditionPatch: contado recibe el total; crédito recibe 0 y vence a 30 días", () => {
+test("conditionPatch: contado recibe el total; crédito recibe 0 y vence en 1 mes", () => {
   const cash = conditionPatch({ condition: 1, total: "50.00", expiration: "01/01/2030" });
   assert.deepEqual(cash, { given_amount: "50.00", expiration_sale: null, clearMultiple: false });
   const credit = conditionPatch({ condition: 2, total: "50.00" });
   assert.equal(credit.given_amount, "0.00");
-  assert.equal(credit.expiration_sale, dueDateInDays(30));
+  assert.equal(credit.expiration_sale, dueDateAfter({ months: 1 }));
   assert.equal(credit.clearMultiple, true);
   assert.equal(conditionPatch({ condition: 2, total: "50.00", expiration: "15/11/2030" }).expiration_sale, "15/11/2030", "respeta la fecha ya elegida");
+});
+
+test("dueDateAfter: el plazo por defecto es 1 mes calendario, como en Venta Libre", () => {
+  assert.equal(dueDateAfter(DEFAULT_DUE_TERM, new Date(2026, 11, 29)), "29/01/2027", "antes salía 28/01 (30 días)");
+  assert.equal(dueDateAfter(DEFAULT_DUE_TERM, new Date(2027, 0, 31)), "28/02/2027", "sin día 31, el último del mes");
+  assert.equal(dueDateAfter({ days: 7 }, new Date(2026, 11, 29)), "05/01/2027");
 });
 
 test("buildCustomerRule: cuándo el cliente es obligatorio", () => {
