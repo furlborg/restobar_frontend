@@ -118,7 +118,7 @@ export default defineComponent({
     const sales = ref([]);
     const showFilters = ref(false);
     const filterParams = ref({
-      order__till: till,
+      till,
       branch: !userStore.user.branchoffice
         ? businessStore.currentBranch
         : userStore.user.branchoffice,
@@ -132,7 +132,7 @@ export default defineComponent({
 
     const pagination = ref({
       pageSearchParams: {
-        order__till: till,
+        till,
         branch: !userStore.user.branchoffice
           ? businessStore.currentBranch
           : userStore.user.branchoffice,
@@ -288,7 +288,7 @@ export default defineComponent({
       filterParams.value.date_sale = null;
       filterParams.value.status = null;
       pagination.value.pageSearchParams = {
-        order__till: till,
+        till,
         branch: !userStore.user.branchoffice
           ? businessStore.currentBranch
           : userStore.user.branchoffice,

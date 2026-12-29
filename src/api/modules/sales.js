@@ -65,7 +65,7 @@ export async function updatePaymentMethodDesc(idPayment, description) {
 export async function listSales(branch, till = null) {
     return await http.get("sales/", {
         params: {
-            order__till: till,
+            till,
             branch_office: branch
         }
     });
@@ -75,7 +75,7 @@ export async function listSalesByPage(filterParams, page, pageSize) {
     if(filterParams) {
         return await http.get("sales/", {
             params: {
-                order__till: filterParams.order__till,
+                till: filterParams.till,
                 branch_office: filterParams.branch,
                 customer__names__icontains: filterParams.customer,
                 serie: filterParams.serie,
@@ -103,7 +103,7 @@ export async function listSalesByPage(filterParams, page, pageSize) {
 export async function searchSales(filterParams, page, pageSize) {
     return await http.get("sales/", {
         params: {
-            order__till: filterParams.order__till,
+            till: filterParams.till,
             branch_office: filterParams.branch,
             customer__names__icontains: filterParams.customer,
             serie: filterParams.serie,
@@ -256,7 +256,7 @@ export async function nullSale(id, anulate) {
     return await http.post(`sales/${id}/secure_delete/`, {
         ...anulate,
         null_reason: anulate.nullReason
-    });
+    }, { skipGlobalError: true });
 }
 
 export async function recoverySale(id, sale, pass = null) {
