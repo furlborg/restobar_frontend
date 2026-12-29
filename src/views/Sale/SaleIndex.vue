@@ -353,7 +353,7 @@ const performNullifySale = async (id, info) => {
         }
     }).catch((error) => {
         console.error(error);
-        message.error("Error al anular la venta, contraseña incorrecta y/o usuario inexistente");
+        message.error(error.response?.data?.error || "No se pudo anular la venta. Intenta de nuevo.");
     }).finally(() => {
         pagination.value.onChange(pagination.value.page);
     });
