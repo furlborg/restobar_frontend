@@ -1,3 +1,5 @@
+import { addDays, addMonths, format } from "date-fns";
+
 const DOC_TYPE_DNI = "1";
 const DOC_TYPE_RUC = "6";
 const DEFAULT_VARIOUS_CUSTOMER_ID = 1;
@@ -77,14 +79,11 @@ export function chargeHint({
   return "";
 }
 
-/** Atajos de vencimiento para ventas a crédito (días desde hoy) y plazo por defecto. */
-export const DUE_DAY_SHORTCUTS = [7, 15, 30];
-export const DEFAULT_DUE_DAYS = 30;
+/** Atajos de vencimiento para ventas a crédito. El plazo por defecto es 1 mes, igual que en Venta Libre. */
+export const DEFAULT_DUE_TERM = { label: "1 mes", months: 1 };
+export const DUE_SHORTCUTS = [{ label: "7 días", days: 7 }, { label: "15 días", days: 15 }, DEFAULT_DUE_TERM];
 
-/** Fecha dd/MM/yyyy a N días de hoy, con el formato del selector de fecha. */
-export function dueDateInDays(days, from = new Date()) {
-  const date = new Date(from.getFullYear(), from.getMonth(), from.getDate() + Number(days));
-  const dd = String(date.getDate()).padStart(2, "0");
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  return `${dd}/${mm}/${date.getFullYear()}`;
+/** Fecha dd/MM/yyyy al cumplirse el plazo desde hoy, con el formato del selector de fecha. */
+export function dueDateAfter({ days = 0, months = 0 }, from = new Date()) {
+  return format(addDays(addMonths(from, months), days), "dd/MM/yyyy");
 }
